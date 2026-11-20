@@ -3,17 +3,6 @@
 Підключає REST API маршрути, CORS middleware та автоматичну документацію Swagger.
 """
 
-import os
-import sys
-
-# Додаємо бібліотеки та корінь бекенду в sys.path
-BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-LIBS_DIR = os.path.join(BASE_DIR, "libs")
-if LIBS_DIR not in sys.path:
-    sys.path.insert(0, LIBS_DIR)
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse

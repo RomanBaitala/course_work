@@ -62,6 +62,26 @@ class CreateBookingRequest(BaseModel):
     use_bonus_points: float = Field(0.0, ge=0.0, description="Кількість бонусних балів для списання")
 
 
+class ReceiptLine(BaseModel):
+    title: str
+    amount: float
+
+
+class QuoteResponse(BaseModel):
+    nights: int
+    subtotal: float = Field(..., description="Проживання + додаткові послуги")
+    tariff: str = Field(..., description="Тариф, який обрав сервер")
+    price_after_tariff: float
+    bonus_used: float
+    total: float = Field(..., description="До сплати")
+    bonus_to_earn: float = Field(..., description="Бонуси, що нарахуються після виселення")
+    receipt: List[ReceiptLine]
+
+
+class ExtendBookingRequest(BaseModel):
+    new_check_out_date: date = Field(..., description="Нова дата виїзду (YYYY-MM-DD)")
+
+
 class BookingResponse(BaseModel):
     id: str
     guest: UserResponse
@@ -75,6 +95,7 @@ class BookingResponse(BaseModel):
     used_bonus_points: float
     earned_bonus_points: float
     created_at: datetime
+    allowed_actions: List[str] = Field(default_factory=list, description="Дії, дозволені поточним статусом")
 
 
 class UpdateBookingStatusRequest(BaseModel):

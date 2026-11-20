@@ -140,5 +140,46 @@ class TestBookingService(unittest.TestCase):
         self.assertEqual(self.service.allowed_actions(self.bookings.get_by_id(b.id)), [])
 
 
+    # ----------------------------------------------------- розрахунок ціни ---
+
+    def test_quote_does_not_create_booking(self):
+        q = self.service.quote("g1", self.room.id, MONDAY, MONDAY + timedelta(days=2), ["breakfast"], 100)
+        self.assertEqual(q.subtotal, 2400.0)
+        self.assertEqual(q.total, 2300.0)
+        self.assertEqual(len(q.receipt_lines), 2)  # проживання + сніданок
+        self.assertEqual(self.bookings.get_all(), [])
+
+    # ---------------------------------------------------------- продовження ---
+
+    def test_extend_recalculates_price(self):
+        b = self.book(nights=2, service_ids=["breakfast"])
+        extended = self.service.extend_booking(b.id, b.check_out_date + timedelta(days=1))
+        self.assertEqual(extended.nights_count, 3)
+        self.assertEqual(extended.total_price, 3600.0)  # 3 × 1000 + сніданок 3 × 200
+        self.assertEqual(self.bookings.get_by_id(b.id).check_out_date, b.check_out_date + timedelta(days=1))
+
+    def test_extend_blocked_by_next_guest(self):
+        b = self.book(start=0, nights=2)
+        self.book(start=2, nights=2, guest_id="g2")
+        with self.assertRaises(RoomUnavailableError):
+            self.service.extend_booking(b.id, b.check_out_date + timedelta(days=1))
+
+    def test_cannot_extend_cancelled_booking(self):
+        b = self.book()
+        self.service.cancel_booking(b.id)
+        with self.assertRaises(InvalidTransitionError):
+            self.service.extend_booking(b.id, b.check_out_date + timedelta(days=1))
+
+    def test_extend_to_earlier_date_rejected(self):
+        b = self.book(nights=3)
+        with self.assertRaises(BookingError):
+            self.service.extend_booking(b.id, b.check_out_date - timedelta(days=1))
+
+    def test_guest_notified_about_extension(self):
+        b = self.book()
+        self.service.extend_booking(b.id, b.check_out_date + timedelta(days=1))
+        self.assertTrue(any(n.subject == "Проживання продовжено" for n in self.service.notifier.outbox))
+
+
 if __name__ == "__main__":
     unittest.main()

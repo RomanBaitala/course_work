@@ -163,6 +163,21 @@ class BookingService:
             receipt_lines=stay.get_receipt_lines(),
         )
 
+    def quote(
+        self,
+        guest_id: str,
+        room_id: str,
+        check_in: date,
+        check_out: date,
+        service_ids: Iterable[str] = (),
+        bonus_to_use: float = 0.0,
+    ) -> PriceQuote:
+        """Попередній розрахунок вартості без створення бронювання (калькулятор у формі)."""
+        return self.calculate_price(
+            self._get_guest(guest_id), self._get_room(room_id), check_in, check_out,
+            self._get_services(service_ids), bonus_to_use,
+        )
+
     # ------------------------------------------------------------ створення ---
 
     def create_booking(
@@ -238,6 +253,38 @@ class BookingService:
         if guest_id and booking.guest.id != guest_id:
             raise ForbiddenError("Неможливо скасувати чуже бронювання.")
         return self.change_status(booking_id, "cancel")
+
+    def extend_booking(self, booking_id: str, new_check_out: date, guest_id: Optional[str] = None) -> Booking:
+        """
+        Продовження проживання: State перевіряє, чи це дозволено в поточному статусі,
+        сервіс — чи вільний номер на додаткові ночі. Вартість перераховується за весь період.
+        """
+        booking = self.get_booking(booking_id)
+        if guest_id and booking.guest.id != guest_id:
+            raise ForbiddenError("Неможливо продовжити чуже бронювання.")
+
+        old_check_out = booking.check_out_date
+        if new_check_out > old_check_out and not self.bookings.is_room_available(
+            booking.room.id, old_check_out, new_check_out, exclude_booking_id=booking.id
+        ):
+            raise RoomUnavailableError(f"Номер {booking.room.room_number} зайнятий іншим гостем на дати продовження.")
+
+        try:
+            BookingLifecycle(booking).extend(new_check_out)
+        except InvalidStateTransitionError as e:
+            raise InvalidTransitionError(str(e)) from e
+        except ValueError as e:
+            raise BookingError(str(e)) from e
+
+        # Новий розрахунок за весь період; уже списані бонуси лишаються в оплаті
+        quote = self.calculate_price(booking.guest, booking.room, booking.check_in_date,
+                                     new_check_out, booking.services)
+        booking.total_price = round(max(quote.price_after_tariff - booking.used_bonus_points, 0.0), 2)
+        booking.earned_bonus_points = round(booking.total_price * booking.guest.get_cashback_rate(), 2)
+
+        self.bookings.update_stay(booking)
+        self._publish(BookingEventType.EXTENDED, booking)
+        return booking
 
     @staticmethod
     def allowed_actions(booking: Booking) -> List[str]:

@@ -30,9 +30,9 @@ from app.api.v1.admin import (
     get_occupancy_report,
     update_booking_status,
 )
-from app.api.v1.bookings import cancel_booking, create_booking, get_my_bookings
+from app.api.v1.bookings import cancel_booking, create_booking, extend_booking, get_my_bookings, quote_booking
 from app.api.v1.rooms import get_room_by_id, get_rooms
-from app.api.v1.schemas import CreateBookingRequest, UpdateBookingStatusRequest
+from app.api.v1.schemas import CreateBookingRequest, ExtendBookingRequest, UpdateBookingStatusRequest
 from app.api.v1.services import get_services
 from app.api.v1.users import get_users
 from app.database.connection import db_manager
@@ -167,6 +167,49 @@ class TestHotelAPI(unittest.TestCase):
 
         cancel_res = cancel_booking(booking.id)
         self.assertEqual(cancel_res["status"], "cancelled")
+
+    def test_quote_returns_receipt(self):
+        services = get_services()
+        req = CreateBookingRequest(
+            guest_id=self.users[0].id,
+            room_id=self.room_repo.get_by_number("102").id,
+            check_in_date=date.today() + timedelta(days=40),
+            check_out_date=date.today() + timedelta(days=43),
+            service_ids=[services[0].id],
+        )
+        quote = quote_booking(req)
+        self.assertEqual(quote.nights, 3)
+        self.assertEqual(len(quote.receipt), 2)
+        self.assertGreater(quote.total, 0)
+        self.assertTrue(quote.tariff)
+
+    def test_new_booking_exposes_allowed_actions_and_can_be_extended(self):
+        today = date.today()
+        req = CreateBookingRequest(
+            guest_id=self.users[0].id,
+            room_id=self.room_repo.get_by_number("101").id,
+            check_in_date=today + timedelta(days=70),
+            check_out_date=today + timedelta(days=72),
+        )
+        booking = create_booking(req)
+        self.assertIn("confirm", booking.allowed_actions)
+
+        extended = extend_booking(booking.id, ExtendBookingRequest(new_check_out_date=today + timedelta(days=74)))
+        self.assertEqual(extended.nights_count, 4)
+        self.assertGreater(extended.total_price, booking.total_price)
+
+    def test_admin_cannot_check_in_cancelled_booking(self):
+        today = date.today()
+        booking = create_booking(CreateBookingRequest(
+            guest_id=self.users[0].id,
+            room_id=self.room_repo.get_by_number("101").id,
+            check_in_date=today + timedelta(days=80),
+            check_out_date=today + timedelta(days=81),
+        ))
+        cancel_booking(booking.id)
+        with self.assertRaises(HTTPException) as ctx:
+            update_booking_status(booking.id, UpdateBookingStatusRequest(status="checked_in"))
+        self.assertEqual(ctx.exception.status_code, 409)
 
 
 if __name__ == "__main__":

@@ -17,10 +17,13 @@ from app.api.v1.rooms import _entity_to_response as _room_to_response
 from app.api.v1.schemas import (
     BookingResponse,
     CreateBookingRequest,
+    ExtendBookingRequest,
+    QuoteResponse,
+    ReceiptLine,
     ServiceResponse,
 )
 from app.api.v1.users import _user_to_response
-from app.services.booking_service import BookingError, get_booking_service
+from app.services.booking_service import BookingError, BookingService, get_booking_service
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
 
@@ -53,6 +56,29 @@ def _booking_to_response(b) -> BookingResponse:
         used_bonus_points=b.used_bonus_points,
         earned_bonus_points=b.earned_bonus_points,
         created_at=b.created_at,
+        allowed_actions=BookingService.allowed_actions(b),
+    )
+
+
+@router.post("/quote", response_model=QuoteResponse, summary="Розрахувати вартість без бронювання")
+def quote_booking(req: CreateBookingRequest):
+    """Попередній розрахунок для калькулятора у формі бронювання: чек, тариф, бонуси."""
+    try:
+        q = get_booking_service().quote(
+            req.guest_id, req.room_id, req.check_in_date, req.check_out_date,
+            req.service_ids, req.use_bonus_points,
+        )
+    except BookingError as e:
+        raise http_error(e)
+    return QuoteResponse(
+        nights=q.nights,
+        subtotal=q.subtotal,
+        tariff=q.tariff,
+        price_after_tariff=q.price_after_tariff,
+        bonus_used=q.bonus_used,
+        total=q.total,
+        bonus_to_earn=q.bonus_to_earn,
+        receipt=[ReceiptLine(title=t, amount=a) for t, a in q.receipt_lines],
     )
 
 
@@ -103,3 +129,13 @@ def cancel_booking(booking_id: str, guest_id: Optional[str] = None):
         "status": booking.status.value,
         "refunded_bonus_points": booking.used_bonus_points,
     }
+
+
+@router.patch("/{booking_id}/extend", response_model=BookingResponse, summary="Продовжити проживання")
+def extend_booking(booking_id: str, req: ExtendBookingRequest, guest_id: Optional[str] = None):
+    """Переносить дату виїзду на пізнішу, якщо номер вільний, і перераховує вартість."""
+    try:
+        booking = get_booking_service().extend_booking(booking_id, req.new_check_out_date, guest_id)
+    except BookingError as e:
+        raise http_error(e)
+    return _booking_to_response(booking)

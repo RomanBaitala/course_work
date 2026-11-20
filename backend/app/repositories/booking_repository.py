@@ -165,6 +165,25 @@ class BookingRepository:
             )
             return cursor.rowcount > 0
 
+    def update_stay(self, booking: Booking) -> bool:
+        """Зберігає змінені дати та суми бронювання (напр. після продовження проживання)."""
+        with self.manager.connection() as conn:
+            cursor = conn.execute(
+                """
+                UPDATE bookings
+                SET check_in_date = ?, check_out_date = ?, total_price = ?, earned_bonus_points = ?
+                WHERE id = ?;
+                """,
+                (
+                    booking.check_in_date.isoformat(),
+                    booking.check_out_date.isoformat(),
+                    booking.total_price,
+                    booking.earned_bonus_points,
+                    booking.id,
+                ),
+            )
+            return cursor.rowcount > 0
+
     def count_completed_by_guest(self, guest_id: str) -> int:
         """Кількість завершених проживань гостя (для програми лояльності)."""
         with self.manager.connection() as conn:

@@ -6,11 +6,9 @@
 import os
 import sys
 
-# Додаємо бібліотеки та корінь бекенду
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-LIBS_DIR = os.path.join(BASE_DIR, "libs")
-if LIBS_DIR not in sys.path:
-    sys.path.insert(0, LIBS_DIR)
+
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
