@@ -181,5 +181,22 @@ class TestBookingService(unittest.TestCase):
         self.assertTrue(any(n.subject == "Проживання продовжено" for n in self.service.notifier.outbox))
 
 
+    # --------------------------------------------------------------- пакети ---
+
+    def test_booking_by_package_uses_package_services(self):
+        self.service.services.save(AdditionalService(id="spa", name="SPA", service_type=ServiceType.SPA, price=700.0))
+        b = self.book(nights=2, package_code="romantic")
+        self.assertEqual({s.id for s in b.services}, {"breakfast", "spa"})
+        self.assertEqual(b.total_price, 3100.0)  # 2 × 1000 + сніданок 2 × 200 + SPA 700
+
+    def test_package_conditions_checked(self):
+        with self.assertRaises(BookingError):  # VIP — лише Люкс
+            self.book(nights=2, package_code="vip")
+
+    def test_unknown_package(self):
+        with self.assertRaises(NotFoundError):
+            self.book(package_code="no-such")
+
+
 if __name__ == "__main__":
     unittest.main()

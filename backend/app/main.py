@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1.admin import router as admin_router
 from app.api.v1.bookings import router as bookings_router
+from app.api.v1.packages import router as packages_router
 from app.api.v1.rooms import router as rooms_router
 from app.api.v1.services import router as services_router
 from app.api.v1.users import router as users_router
@@ -40,6 +41,7 @@ app.add_middleware(
 api_prefix = "/api/v1"
 app.include_router(rooms_router, prefix=api_prefix)
 app.include_router(services_router, prefix=api_prefix)
+app.include_router(packages_router, prefix=api_prefix)
 app.include_router(bookings_router, prefix=api_prefix)
 app.include_router(users_router, prefix=api_prefix)
 app.include_router(admin_router, prefix=api_prefix)
@@ -58,6 +60,7 @@ def root():
             "endpoints": {
                 "rooms": f"{api_prefix}/rooms",
                 "services": f"{api_prefix}/services",
+                "packages": f"{api_prefix}/packages",
                 "bookings": f"{api_prefix}/bookings",
                 "users": f"{api_prefix}/users",
                 "admin_reports": f"{api_prefix}/admin/reports/financial",

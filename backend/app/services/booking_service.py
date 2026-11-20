@@ -23,7 +23,8 @@ from datetime import date
 from typing import Iterable, List, Optional, Tuple
 
 from app.domain.booking import BookingLifecycle, InvalidStateTransitionError
-from app.domain.builders.booking_builder import BookingBuildError, BookingBuilder
+from app.domain.builders.booking_builder import BookingBuildError, BookingBuilder, BookingDirector
+from app.domain.builders.packages import PACKAGES, StayPackage
 from app.domain.events import (
     BookingEvent,
     BookingEventManager,
@@ -120,6 +121,36 @@ class BookingService:
             result.append(service)
         return result
 
+    def _get_package(self, code: str) -> StayPackage:
+        package = PACKAGES.get(code)
+        if not package:
+            raise NotFoundError(f"Пакет '{code}' не знайдено. Доступні: {list(PACKAGES)}.")
+        return package
+
+    def _prepare_builder(self, guest: User, room: Room, check_in: date, check_out: date,
+                         service_ids: Iterable[str], package_code: Optional[str]) -> BookingBuilder:
+        """
+        Налаштовує Builder: для пакета — через BookingDirector (послуги пакета
+        підбираються з БД за типом), інакше — з послуг, обраних гостем.
+        """
+        if check_out <= check_in:
+            raise BookingError("Дата виїзду повинна бути пізнішою за дату заїзду.")
+        try:
+            if package_code:
+                return BookingDirector.construct_package(
+                    BookingBuilder(), self._get_package(package_code), guest, room,
+                    check_in, check_out, self.services.get_all(),
+                )
+            return (
+                BookingBuilder()
+                .set_guest(guest)
+                .set_room(room)
+                .set_dates(check_in, check_out)
+                .add_services(self._get_services(service_ids))
+            )
+        except BookingBuildError as e:
+            raise BookingError(str(e)) from e
+
     def get_booking(self, booking_id: str) -> Booking:
         booking = self.bookings.get_by_id(booking_id)
         if not booking:
@@ -171,12 +202,12 @@ class BookingService:
         check_out: date,
         service_ids: Iterable[str] = (),
         bonus_to_use: float = 0.0,
+        package_code: Optional[str] = None,
     ) -> PriceQuote:
         """Попередній розрахунок вартості без створення бронювання (калькулятор у формі)."""
-        return self.calculate_price(
-            self._get_guest(guest_id), self._get_room(room_id), check_in, check_out,
-            self._get_services(service_ids), bonus_to_use,
-        )
+        guest, room = self._get_guest(guest_id), self._get_room(room_id)
+        builder = self._prepare_builder(guest, room, check_in, check_out, service_ids, package_code)
+        return self.calculate_price(guest, room, check_in, check_out, builder.services, bonus_to_use)
 
     # ------------------------------------------------------------ створення ---
 
@@ -188,11 +219,13 @@ class BookingService:
         check_out: date,
         service_ids: Iterable[str] = (),
         bonus_to_use: float = 0.0,
+        package_code: Optional[str] = None,
         today: Optional[date] = None,
     ) -> Booking:
+        """Створює бронювання з обраними послугами або за готовим пакетом (package_code)."""
         guest = self._get_guest(guest_id)
         room = self._get_room(room_id)
-        services = self._get_services(service_ids)
+        builder = self._prepare_builder(guest, room, check_in, check_out, service_ids, package_code)
 
         if check_in < (today or date.today()):
             raise BookingError("Дата заїзду не може бути в минулому.")
@@ -201,15 +234,11 @@ class BookingService:
                 f"Номер {room.room_number} вже зайнятий на вибрані дати ({check_in} - {check_out})."
             )
 
-        quote = self.calculate_price(guest, room, check_in, check_out, services, bonus_to_use)
+        quote = self.calculate_price(guest, room, check_in, check_out, builder.services, bonus_to_use)
 
         try:
             booking = (
-                BookingBuilder()
-                .set_guest(guest)
-                .set_room(room)
-                .set_dates(check_in, check_out)
-                .add_services(services)
+                builder
                 .apply_bonus_points(quote.bonus_used)
                 .set_pricing(quote.total, quote.bonus_to_earn)
                 .build()

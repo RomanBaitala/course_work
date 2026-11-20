@@ -4,7 +4,8 @@
 [GoF Pattern: Builder / Породжувальний патерн]
 Інкапсулює покроковий процес створення складного об'єкта Booking (бронювання),
 забезпечуючи централізовану валідацію дат, доступності номерів, прив'язки гостя та списку додаткових послуг.
-Також включає BookingDirector для побудови типових комплексних пакетів проживання.
+Також включає BookingDirector для побудови типових комплексних пакетів проживання
+(«Романтичний вікенд», «Бізнес-поїздка», «VIP» — див. packages.py).
 
 Builder відповідає лише за збирання та валідацію об'єкта. Вартість він не рахує:
 її визначає модуль ціноутворення (Decorator + Strategy) і передає через set_pricing(),
@@ -16,6 +17,7 @@ from typing import Iterable, List, Optional
 import uuid
 
 from app.domain.models.entities import AdditionalService, Booking, Room, User
+from app.domain.builders.packages import StayPackage
 from app.domain.models.enums import BookingStatus, RoomStatus
 
 
@@ -79,6 +81,11 @@ class BookingBuilder:
         self._check_in_date = check_in
         self._check_out_date = check_out
         return self
+
+    @property
+    def services(self) -> List[AdditionalService]:
+        """Послуги, додані на поточний момент (потрібні для розрахунку ціни перед build())."""
+        return list(self._services)
 
     def add_service(self, service: AdditionalService) -> "BookingBuilder":
         """Додає одну додаткову платну послугу (харчування, SPA, трансфер тощо)."""
@@ -172,24 +179,39 @@ class BookingDirector:
         )
 
     @staticmethod
-    def construct_vip_package(
+    def construct_package(
         builder: BookingBuilder,
+        package: StayPackage,
         guest: User,
         room: Room,
         check_in: date,
         check_out: date,
-        spa_service: AdditionalService,
-        transfer_service: AdditionalService,
-        meal_service: AdditionalService,
-    ) -> Booking:
-        """Створює комплексне VIP-бронювання з повним набором послуг."""
+        available_services: Iterable[AdditionalService],
+    ) -> BookingBuilder:
+        """
+        Налаштовує будівельник під готовий пакет проживання: перевіряє умови пакета
+        (категорія номера, мінімум ночей) і додає по одній послузі кожного типу пакета.
+
+        Повертає налаштований builder, а не готове бронювання: вартість рахує
+        модуль ціноутворення і передає через set_pricing() перед build().
+        """
+        if room.room_type not in package.room_types:
+            allowed = ", ".join(sorted(t.value for t in package.room_types))
+            raise BookingBuildError(f"Пакет «{package.title}» доступний лише для номерів: {allowed}.")
+        if (check_out - check_in).days < package.min_nights:
+            raise BookingBuildError(f"Пакет «{package.title}» бронюється мінімум на {package.min_nights} ноч.")
+
+        by_type = {}
+        for service in available_services:
+            by_type.setdefault(service.service_type, service)
+        missing = [t.value for t in package.service_types if t not in by_type]
+        if missing:
+            raise BookingBuildError(f"Для пакета «{package.title}» немає послуг типу: {', '.join(missing)}.")
+
         return (
             builder.reset()
             .set_guest(guest)
             .set_room(room)
             .set_dates(check_in, check_out)
-            .add_service(meal_service)
-            .add_service(transfer_service)
-            .add_service(spa_service)
-            .build()
+            .add_services(by_type[t] for t in package.service_types)
         )

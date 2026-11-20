@@ -35,6 +35,7 @@ from app.api.v1.admin import (
     update_service,
 )
 from app.api.v1.bookings import cancel_booking, create_booking, extend_booking, get_my_bookings, quote_booking
+from app.api.v1.packages import get_packages
 from app.api.v1.rooms import get_room_by_id, get_rooms
 from app.api.v1.schemas import (
     CreateBookingRequest,
@@ -262,6 +263,25 @@ class TestHotelAPI(unittest.TestCase):
         service = get_services()[0]
         updated = update_service(service.id, ServiceUpdateRequest(price=777.0))
         self.assertEqual(updated.price, 777.0)
+
+    # ---------------------------------------------------------------- пакети ---
+
+    def test_packages_catalog_with_prices(self):
+        packages = {p.code: p for p in get_packages()}
+        self.assertEqual(set(packages), {"romantic", "business", "vip"})
+        self.assertEqual(len(packages["vip"].services), 4)
+        self.assertGreater(packages["romantic"].services_price, 0)
+
+    def test_book_deluxe_by_vip_package(self):
+        today = date.today()
+        booking = create_booking(CreateBookingRequest(
+            guest_id=self.users[0].id,
+            room_id=self.room_repo.get_by_number("302").id,
+            check_in_date=today + timedelta(days=90),
+            check_out_date=today + timedelta(days=93),
+            package_code="vip",
+        ))
+        self.assertEqual(len(booking.services), 4)
 
 
 if __name__ == "__main__":

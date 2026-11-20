@@ -66,7 +66,7 @@ def quote_booking(req: CreateBookingRequest):
     try:
         q = get_booking_service().quote(
             req.guest_id, req.room_id, req.check_in_date, req.check_out_date,
-            req.service_ids, req.use_bonus_points,
+            req.service_ids, req.use_bonus_points, req.package_code,
         )
     except BookingError as e:
         raise http_error(e)
@@ -97,6 +97,7 @@ def create_booking(req: CreateBookingRequest):
             req.check_out_date,
             req.service_ids,
             req.use_bonus_points,
+            req.package_code,
         )
     except BookingError as e:
         raise http_error(e)

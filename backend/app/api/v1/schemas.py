@@ -79,6 +79,17 @@ class CreateBookingRequest(BaseModel):
     check_out_date: date = Field(..., description="Дата виїзду (YYYY-MM-DD)")
     service_ids: List[str] = Field(default_factory=list, description="Список ID додаткових послуг")
     use_bonus_points: float = Field(0.0, ge=0.0, description="Кількість бонусних балів для списання")
+    package_code: Optional[str] = Field(None, description="Готовий пакет (romantic, business, vip) — замість service_ids")
+
+
+class PackageResponse(BaseModel):
+    code: str
+    title: str
+    description: str
+    room_types: List[str]
+    min_nights: int
+    services: List[ServiceResponse]
+    services_price: float = Field(..., description="Вартість послуг пакета за мінімальну кількість ночей")
 
 
 class ReceiptLine(BaseModel):

@@ -19,6 +19,7 @@ from app.domain.builders.booking_builder import (
     BookingBuilder,
     BookingDirector,
 )
+from app.domain.builders.packages import PACKAGES
 from app.domain.factories.room_factory import (
     DeluxeRoom,
     DeluxeRoomFactory,
@@ -189,18 +190,44 @@ class TestBookingBuilder(unittest.TestCase):
         self.assertEqual(booking.nights_count, 2)
         self.assertEqual(len(booking.services), 0)
 
-    def test_booking_director_vip_package(self):
-        meal = AdditionalService(name="All Inclusive", service_type=ServiceType.MEAL, price=600.0)
-        transfer = AdditionalService(name="VIP Transfer", service_type=ServiceType.TRANSFER, price=500.0)
-        spa = AdditionalService(name="Full SPA", service_type=ServiceType.SPA, price=800.0)
+    def make_services(self):
+        return [
+            AdditionalService(name="Сніданок", service_type=ServiceType.MEAL, price=250.0),
+            AdditionalService(name="Трансфер", service_type=ServiceType.TRANSFER, price=500.0),
+            AdditionalService(name="SPA", service_type=ServiceType.SPA, price=700.0),
+            AdditionalService(name="Прибирання", service_type=ServiceType.CLEANING, price=350.0),
+        ]
 
-        booking = BookingDirector.construct_vip_package(
-            self.builder, self.guest, self.room, self.today, self.tomorrow, spa, transfer, meal
+    def test_director_builds_package_services_by_type(self):
+        builder = BookingDirector.construct_package(
+            self.builder, PACKAGES["romantic"], self.guest, self.room,
+            self.today, self.tomorrow, self.make_services(),
         )
-        self.assertEqual(len(booking.services), 3)
-        self.assertEqual({s.service_type for s in booking.services},
-                         {ServiceType.MEAL, ServiceType.TRANSFER, ServiceType.SPA})
+        booking = builder.build()
+        self.assertEqual([s.service_type for s in booking.services], [ServiceType.MEAL, ServiceType.SPA])
 
+    def test_package_room_type_restriction(self):
+        # VIP — лише Люкс, а self.room — Стандарт
+        with self.assertRaises(BookingBuildError):
+            BookingDirector.construct_package(
+                self.builder, PACKAGES["vip"], self.guest, self.room,
+                self.today, self.tomorrow, self.make_services(),
+            )
+
+    def test_package_min_nights(self):
+        with self.assertRaises(BookingBuildError):
+            BookingDirector.construct_package(
+                self.builder, PACKAGES["romantic"], self.guest, self.room,
+                self.today, self.today + timedelta(days=1), self.make_services(),
+            )
+
+    def test_package_requires_all_service_types(self):
+        only_meal = [s for s in self.make_services() if s.service_type == ServiceType.MEAL]
+        with self.assertRaises(BookingBuildError):
+            BookingDirector.construct_package(
+                self.builder, PACKAGES["business"], self.guest, self.room,
+                self.today, self.tomorrow, only_meal,
+            )
 
 class TestServiceDecorator(unittest.TestCase):
     """Тестування структурного патерну GoF: Decorator."""
