@@ -12,19 +12,26 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from fastapi import APIRouter, HTTPException, Query
 
 from app.api.v1.bookings import _booking_to_response, http_error
+from app.api.v1.rooms import _entity_to_response as _room_to_response
 from app.api.v1.schemas import (
     BookingResponse,
     FinancialReportResponse,
     OccupancyReportResponse,
+    RoomResponse,
+    RoomUpsertRequest,
+    ServiceResponse,
+    ServiceUpdateRequest,
     UpdateBookingStatusRequest,
 )
-from app.domain.models.enums import BookingStatus, RoomStatus
-from app.repositories import BookingRepository, RoomRepository
+from app.domain.factories.room_factory import RoomFactoryProvider
+from app.domain.models.enums import Amenity, BookingStatus, RoomStatus, RoomType
+from app.repositories import BookingRepository, RoomRepository, ServiceRepository
 from app.services.booking_service import BookingError, get_booking_service
 
 router = APIRouter(prefix="/admin", tags=["Admin & Analytics"])
 booking_repo = BookingRepository()
 room_repo = RoomRepository()
+service_repo = ServiceRepository()
 
 
 @router.get("/reports/financial", response_model=FinancialReportResponse, summary="Фінансовий звіт для керівництва")
@@ -102,3 +109,85 @@ def update_booking_status(booking_id: str, req: UpdateBookingStatusRequest):
         "booking_id": booking_id,
         "status": booking.status.value,
     }
+
+
+# ------------------------------------------------------- Номерний фонд ---
+
+def _build_room(req: RoomUpsertRequest, room_id: Optional[str] = None):
+    """Створює номер через фабрику: незадані поля беруться з правил категорії."""
+    try:
+        room_type = RoomType(req.room_type)
+        status = RoomStatus(req.status)
+        amenities = {Amenity(a) for a in req.amenities} if req.amenities is not None else None
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Некоректне значення: {e}")
+
+    extra = {"id": room_id} if room_id else {}
+    return RoomFactoryProvider.create_room(
+        room_type,
+        req.room_number,
+        base_price=req.base_price_per_night,
+        capacity=req.capacity,
+        description=req.description,
+        amenities=amenities,
+        status=status,
+        photo_urls=req.photo_urls or None,
+        **extra,
+    )
+
+
+def _ensure_number_is_free(room_number: str, room_id: Optional[str] = None) -> None:
+    other = room_repo.get_by_number(room_number)
+    if other and other.id != room_id:
+        raise HTTPException(status_code=409, detail=f"Номер {room_number} вже існує.")
+
+
+@router.post("/rooms", response_model=RoomResponse, status_code=201, summary="Додати номер")
+def create_room(req: RoomUpsertRequest):
+    """Достатньо вказати номер кімнати та категорію — ціну, місткість і зручності підставить фабрика."""
+    _ensure_number_is_free(req.room_number)
+    return _room_to_response(room_repo.save(_build_room(req)))
+
+
+@router.put("/rooms/{room_id}", response_model=RoomResponse, summary="Оновити номер (ціна, опис, статус)")
+def update_room(room_id: str, req: RoomUpsertRequest):
+    if not room_repo.get_by_id(room_id):
+        raise HTTPException(status_code=404, detail=f"Номер з ID '{room_id}' не знайдено.")
+    _ensure_number_is_free(req.room_number, room_id)
+    return _room_to_response(room_repo.save(_build_room(req, room_id)))
+
+
+@router.delete("/rooms/{room_id}", summary="Видалити номер")
+def delete_room(room_id: str):
+    """Видалити можна лише номер без бронювань; інакше — 409 (переведіть у maintenance)."""
+    try:
+        deleted = room_repo.delete(room_id)
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Номер з ID '{room_id}' не знайдено.")
+    return {"message": "Номер видалено.", "room_id": room_id}
+
+
+# ------------------------------------------------------------- Послуги ---
+
+@router.put("/services/{service_id}", response_model=ServiceResponse, summary="Змінити послугу або її ціну")
+def update_service(service_id: str, req: ServiceUpdateRequest):
+    """Нова ціна діє для нових бронювань і розрахунків."""
+    service = service_repo.get_by_id(service_id)
+    if not service:
+        raise HTTPException(status_code=404, detail=f"Послугу з ID '{service_id}' не знайдено.")
+    if req.name is not None:
+        service.name = req.name
+    if req.price is not None:
+        service.price = req.price
+    if req.description is not None:
+        service.description = req.description
+    service_repo.save(service)
+    return ServiceResponse(
+        id=service.id,
+        name=service.name,
+        service_type=service.service_type.value,
+        price=service.price,
+        description=service.description,
+    )

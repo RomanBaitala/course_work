@@ -6,6 +6,7 @@ import json
 from typing import List, Optional, Set
 
 from app.database.connection import DatabaseManager, db_manager
+from app.domain.factories.room_factory import RoomFactoryProvider
 from app.domain.models.entities import Room
 from app.domain.models.enums import Amenity, RoomStatus, RoomType
 
@@ -17,21 +18,24 @@ class RoomRepository:
         self.manager = manager
 
     def _row_to_entity(self, row) -> Room:
-        """Перетворює рядок бази даних у доменний об'єкт Room."""
+        """
+        Перетворює рядок бази даних у доменний об'єкт.
+        Об'єкт створюється через фабрику, тож повертається клас відповідної категорії
+        (EconomyRoom / StandardRoom / DeluxeRoom), а не «безликий» Room.
+        """
         raw_amenities = json.loads(row["amenities"])
         amenities: Set[Amenity] = {Amenity(a) for a in raw_amenities if a in Amenity._value2member_map_}
-        photo_urls = json.loads(row["photo_urls"])
 
-        return Room(
-            id=row["id"],
-            room_number=row["room_number"],
-            room_type=RoomType(row["room_type"]),
-            base_price_per_night=float(row["base_price_per_night"]),
+        return RoomFactoryProvider.create_room(
+            RoomType(row["room_type"]),
+            row["room_number"],
+            base_price=float(row["base_price_per_night"]),
             capacity=int(row["capacity"]),
             description=row["description"],
             amenities=amenities,
             status=RoomStatus(row["status"]),
-            photo_urls=photo_urls,
+            photo_urls=json.loads(row["photo_urls"]),
+            id=row["id"],
         )
 
     def get_by_id(self, room_id: str) -> Optional[Room]:
@@ -129,4 +133,16 @@ class RoomRepository:
             cursor = conn.execute(
                 "UPDATE rooms SET status = ? WHERE id = ?", (status.value, room_id)
             )
+            return cursor.rowcount > 0
+
+    def delete(self, room_id: str) -> bool:
+        """
+        Видаляє номер. Номер з історією бронювань видалити не можна — його слід
+        перевести у статус maintenance, щоб не зламати звіти та історію гостей.
+        """
+        with self.manager.connection() as conn:
+            row = conn.execute("SELECT COUNT(*) AS c FROM bookings WHERE room_id = ?", (room_id,)).fetchone()
+            if row["c"]:
+                raise ValueError("Номер має історію бронювань — переведіть його у статус maintenance.")
+            cursor = conn.execute("DELETE FROM rooms WHERE id = ?", (room_id,))
             return cursor.rowcount > 0

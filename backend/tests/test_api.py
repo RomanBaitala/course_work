@@ -25,18 +25,29 @@ if BASE_DIR not in sys.path:
 from fastapi import HTTPException
 
 from app.api.v1.admin import (
+    create_room,
+    delete_room,
     get_all_hotel_bookings,
     get_financial_report,
     get_occupancy_report,
     update_booking_status,
+    update_room,
+    update_service,
 )
 from app.api.v1.bookings import cancel_booking, create_booking, extend_booking, get_my_bookings, quote_booking
 from app.api.v1.rooms import get_room_by_id, get_rooms
-from app.api.v1.schemas import CreateBookingRequest, ExtendBookingRequest, UpdateBookingStatusRequest
+from app.api.v1.schemas import (
+    CreateBookingRequest,
+    ExtendBookingRequest,
+    RoomUpsertRequest,
+    ServiceUpdateRequest,
+    UpdateBookingStatusRequest,
+)
 from app.api.v1.services import get_services
 from app.api.v1.users import get_users
 from app.database.connection import db_manager
 from app.database.seed import seed_database
+from app.domain.factories.room_factory import DeluxeRoom, StandardRoom
 from app.domain.models.enums import BookingStatus, RoomType
 from app.repositories import RoomRepository, UserRepository
 
@@ -210,6 +221,47 @@ class TestHotelAPI(unittest.TestCase):
         with self.assertRaises(HTTPException) as ctx:
             update_booking_status(booking.id, UpdateBookingStatusRequest(status="checked_in"))
         self.assertEqual(ctx.exception.status_code, 409)
+
+    # ------------------------------------------------- адмін: номери й послуги ---
+
+    def test_room_category_restored_from_db_via_factory(self):
+        self.assertIsInstance(self.room_repo.get_by_number("201"), StandardRoom)
+
+    def test_admin_creates_room_with_category_defaults(self):
+        room = create_room(RoomUpsertRequest(room_number="401", room_type="deluxe"))
+        self.assertEqual(room.base_price_per_night, DeluxeRoom.DEFAULT_PRICE)
+        self.assertIn("jacuzzi", room.amenities)
+        self.assertIsInstance(self.room_repo.get_by_id(room.id), DeluxeRoom)
+
+    def test_admin_cannot_duplicate_room_number(self):
+        with self.assertRaises(HTTPException) as ctx:
+            create_room(RoomUpsertRequest(room_number="101", room_type="economy"))
+        self.assertEqual(ctx.exception.status_code, 409)
+
+    def test_admin_updates_room_price(self):
+        room = self.room_repo.get_by_number("102")
+        updated = update_room(room.id, RoomUpsertRequest(
+            room_number="102", room_type="economy", base_price_per_night=999.0,
+            capacity=room.capacity, description=room.description,
+            amenities=[a.value for a in room.amenities], photo_urls=room.photo_urls,
+        ))
+        self.assertEqual(updated.base_price_per_night, 999.0)
+        self.assertEqual(self.room_repo.get_by_number("102").base_price_per_night, 999.0)
+
+    def test_room_with_bookings_cannot_be_deleted(self):
+        with self.assertRaises(HTTPException) as ctx:
+            delete_room(self.room_repo.get_by_number("201").id)
+        self.assertEqual(ctx.exception.status_code, 409)
+
+    def test_new_room_can_be_deleted(self):
+        room = create_room(RoomUpsertRequest(room_number="402", room_type="economy"))
+        delete_room(room.id)
+        self.assertIsNone(self.room_repo.get_by_id(room.id))
+
+    def test_admin_updates_service_price(self):
+        service = get_services()[0]
+        updated = update_service(service.id, ServiceUpdateRequest(price=777.0))
+        self.assertEqual(updated.price, 777.0)
 
 
 if __name__ == "__main__":

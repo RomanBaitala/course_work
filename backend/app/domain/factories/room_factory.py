@@ -4,6 +4,13 @@
 [GoF Pattern: Factory Method / Породжувальний патерн]
 Інкапсулює бізнес-правила створення готельних номерів різних категорій
 (Економ, Стандарт, Люкс) із відповідним набором зручностей, місткістю та базовими тарифами.
+
+Фабрика використовується в трьох місцях:
+  • адміністратор додає номер — задає лише категорію та номер кімнати, решта
+    (ціна, місткість, зручності, фото) підставляється за правилами категорії;
+  • seed.py наповнює номерний фонд;
+  • RoomRepository відновлює з БД об'єкт потрібного класу (EconomyRoom / StandardRoom /
+    DeluxeRoom), тому категорія номера не губиться після збереження.
 """
 
 from abc import ABC, abstractmethod
@@ -46,7 +53,7 @@ class EconomyRoom(Room):
             description=description or "Затишний одномісний або двомісний номер економ-класу з базовими зручностями.",
             amenities=base_amenities,
             status=status,
-            photo_urls=photo_urls or ["/static/images/rooms/economy.jpg"],
+            photo_urls=photo_urls or ["https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=600"],
         )
 
 
@@ -86,7 +93,7 @@ class StandardRoom(Room):
             description=description or "Зручний двомісний номер стандарту з кондиціонером та робочою зоною.",
             amenities=base_amenities,
             status=status,
-            photo_urls=photo_urls or ["/static/images/rooms/standard.jpg"],
+            photo_urls=photo_urls or ["https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=600"],
         )
 
 
@@ -129,7 +136,7 @@ class DeluxeRoom(Room):
             description=description or "Просторий люкс із джакузі, міні-баром, балконом та мальовничим краєвидом.",
             amenities=base_amenities,
             status=status,
-            photo_urls=photo_urls or ["/static/images/rooms/deluxe.jpg"],
+            photo_urls=photo_urls or ["https://images.unsplash.com/photo-1590490360182-c33d57733427?w=600"],
         )
 
 

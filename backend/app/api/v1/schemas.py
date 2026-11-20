@@ -28,6 +28,19 @@ class RoomResponse(BaseModel):
     photo_urls: List[str]
 
 
+class RoomUpsertRequest(BaseModel):
+    """Дані номера від адміністратора. Не задані поля заповнюються за правилами категорії (фабрика)."""
+
+    room_number: str = Field(..., description="Номер кімнати, напр. '401'")
+    room_type: str = Field(..., description="economy | standard | deluxe")
+    base_price_per_night: Optional[float] = Field(None, gt=0, description="Ціна за ніч (за замовчуванням — тариф категорії)")
+    capacity: Optional[int] = Field(None, gt=0, description="Кількість місць")
+    description: str = ""
+    amenities: Optional[List[str]] = Field(None, description="Зручності (за замовчуванням — набір категорії)")
+    status: str = Field("available", description="available | occupied | maintenance")
+    photo_urls: List[str] = Field(default_factory=list)
+
+
 # --- Service Schemas ---
 
 class ServiceResponse(BaseModel):
@@ -49,6 +62,12 @@ class UserResponse(BaseModel):
     loyalty_tier: str
     bonus_points: float
     created_at: datetime
+
+
+class ServiceUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    price: Optional[float] = Field(None, ge=0, description="Нова ціна послуги")
+    description: Optional[str] = None
 
 
 # --- Booking Schemas ---
