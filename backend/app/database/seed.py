@@ -60,8 +60,8 @@ def seed_database(manager: DatabaseManager = db_manager):
     )
     client_1 = User(
         id="usr-client-01",
-        full_name="Іван Франко",
-        email="ivan.franko@example.ua",
+        full_name="Іван Петренко",
+        email="ivan.petrenko@example.ua",
         phone="+380501234567",
         role=UserRole.CLIENT,
         loyalty_tier=LoyaltyTier.GOLD,
@@ -69,8 +69,8 @@ def seed_database(manager: DatabaseManager = db_manager):
     )
     client_2 = User(
         id="usr-client-02",
-        full_name="Леся Українка",
-        email="lesya.ukrainka@example.ua",
+        full_name="Олена Коваленко",
+        email="olena.kovalenko@example.ua",
         phone="+380679876543",
         role=UserRole.CLIENT,
         loyalty_tier=LoyaltyTier.PLATINUM,
@@ -242,14 +242,14 @@ def seed_database(manager: DatabaseManager = db_manager):
 
 # Постійні клієнти (часто повертаються) та разові гості
 EXTRA_GUESTS = [
-    ("usr-client-03", "Тарас Шевченко", "taras.shevchenko@example.ua", LoyaltyTier.SILVER, 180.0, 8),
-    ("usr-client-04", "Ліна Костенко", "lina.kostenko@example.ua", LoyaltyTier.STANDARD, 60.0, 5),
-    ("usr-client-05", "Григорій Сковорода", "h.skovoroda@example.ua", LoyaltyTier.GOLD, 520.0, 7),
-    ("usr-client-06", "Марія Заньковецька", "m.zankovetska@example.ua", LoyaltyTier.STANDARD, 0.0, 3),
-    ("usr-client-07", "Олена Пчілка", "olena.pchilka@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
-    ("usr-client-08", "Михайло Коцюбинський", "m.kotsiubynskyi@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
-    ("usr-client-09", "Ольга Кобилянська", "o.kobylianska@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
-    ("usr-client-10", "Василь Стефаник", "v.stefanyk@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
+    ("usr-client-03", "Андрій Мельник", "andrii.melnyk@example.ua", LoyaltyTier.SILVER, 180.0, 8),
+    ("usr-client-04", "Наталія Бондар", "nataliia.bondar@example.ua", LoyaltyTier.STANDARD, 60.0, 5),
+    ("usr-client-05", "Сергій Ткаченко", "serhii.tkachenko@example.ua", LoyaltyTier.GOLD, 520.0, 7),
+    ("usr-client-06", "Ірина Шевчук", "iryna.shevchuk@example.ua", LoyaltyTier.STANDARD, 0.0, 3),
+    ("usr-client-07", "Оксана Кравець", "oksana.kravets@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
+    ("usr-client-08", "Дмитро Лисенко", "dmytro.lysenko@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
+    ("usr-client-09", "Юлія Мороз", "yuliia.moroz@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
+    ("usr-client-10", "Василь Гнатюк", "vasyl.hnatiuk@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
 ]
 # Ваги вибору для клієнтів client_1, client_2 (перші два) та EXTRA_GUESTS
 BASE_GUEST_WEIGHTS = [9, 6]
@@ -290,6 +290,9 @@ def _seed_history(manager, room_repo, user_repo, booking_repo, rooms, services, 
                 break
             day = check_out + timedelta(days=rng.randint(1, 6))
             if any(check_in < end and check_out > start for start, end in busy.get(room.id, [])):
+                continue
+            # Майбутніх бронювань менше, ніж минулих, — щоб на найближчі дати лишались вільні номери
+            if check_in > today and rng.random() < 0.65:
                 continue
 
             guest = rng.choices(guests, weights=weights)[0]
