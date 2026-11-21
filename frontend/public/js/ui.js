@@ -4,6 +4,7 @@ const money = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 });
 const dateFmt = new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long" });
 
 export const formatMoney = (value) => `${money.format(value)} грн`;
+export const formatNumber = (value) => money.format(value);
 export const formatDate = (iso) => dateFmt.format(new Date(iso + "T00:00:00"));
 
 /** Дата у форматі YYYY-MM-DD за місцевим часом. */

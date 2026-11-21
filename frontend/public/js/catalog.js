@@ -4,6 +4,7 @@
  */
 
 import { api } from "./api.js";
+import { openBooking } from "./booking.js";
 import { state } from "./state.js";
 import {
   AMENITY_LABELS, ROOM_TYPE_LABELS, escapeHtml, formatDate, formatMoney, nightsBetween, plural,
@@ -16,6 +17,7 @@ const filters = {
 };
 
 const els = {};
+let shownRooms = new Map();
 
 export function initCatalog() {
   els.tabs = document.getElementById("room-type-tabs");
@@ -56,9 +58,12 @@ export function initCatalog() {
 
   els.list.addEventListener("click", (e) => {
     if (e.target.closest("[data-reset-filters]")) resetFilters();
+    const bookButton = e.target.closest("[data-book]");
+    if (bookButton) openBooking(shownRooms.get(bookButton.dataset.book));
   });
 
   document.addEventListener("search:changed", loadRooms);
+  document.addEventListener("booking:created", loadRooms);
   loadRooms();
 }
 
@@ -123,6 +128,7 @@ function render(rooms) {
     return;
   }
 
+  shownRooms = new Map(rooms.map((r) => [r.id, r]));
   els.list.innerHTML = rooms.map((room) => roomCard(room, nights)).join("");
 }
 
@@ -141,6 +147,7 @@ function roomCard(room, nights) {
       <div class="room-card__price">
         <p><strong>${formatMoney(room.base_price_per_night)}</strong> за ніч</p>
         <p class="room-card__total">${formatMoney(room.base_price_per_night * nights)} за ${nights} ${plural(nights, "ніч", "ночі", "ночей")}, без послуг і знижок</p>
+        <button class="btn btn--primary room-card__book" type="button" data-book="${escapeHtml(room.id)}">Забронювати</button>
       </div>
     </article>`;
 }

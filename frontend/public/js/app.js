@@ -4,6 +4,7 @@
  */
 
 import { api } from "./api.js";
+import { initBooking } from "./booking.js";
 import { initCatalog } from "./catalog.js";
 import { state } from "./state.js";
 import { addDays, escapeHtml, isoDate, toast } from "./ui.js";
@@ -103,4 +104,5 @@ initMobileNav();
 initSearchForm();
 initHeroPhoto();
 initCatalog();
+initBooking();
 await initUserSwitch();

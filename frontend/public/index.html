@@ -132,6 +132,55 @@
     </div>
   </footer>
 
+  <dialog class="dialog" id="booking-dialog" aria-labelledby="booking-title">
+    <form class="booking" id="booking-form" novalidate>
+      <header class="dialog__header">
+        <div>
+          <h2 class="dialog__title" id="booking-title">Бронювання</h2>
+          <p class="muted" id="booking-subtitle"></p>
+        </div>
+        <button class="dialog__close" type="button" data-close aria-label="Закрити">✕</button>
+      </header>
+
+      <div class="booking__grid">
+        <div class="booking__fields">
+          <div class="booking__dates">
+            <label class="field">
+              <span>Заїзд</span>
+              <input type="date" name="check_in" required>
+            </label>
+            <label class="field">
+              <span>Виїзд</span>
+              <input type="date" name="check_out" required>
+            </label>
+          </div>
+
+          <fieldset class="booking__group">
+            <legend class="filter-title">Додаткові послуги</legend>
+            <div class="mode-switch">
+              <label><input type="radio" name="mode" value="services" checked> Обрати окремо</label>
+              <label><input type="radio" name="mode" value="package"> Готовий пакет</label>
+            </div>
+            <div class="options" id="booking-services"></div>
+            <div class="options" id="booking-packages" hidden></div>
+          </fieldset>
+
+          <label class="field booking__group">
+            <span>Оплатити бонусами</span>
+            <input type="number" name="use_bonus_points" min="0" step="10" value="0" inputmode="numeric">
+            <small class="muted" id="bonus-balance"></small>
+          </label>
+        </div>
+
+        <div class="booking__summary">
+          <h3 class="filter-title">Розрахунок</h3>
+          <div id="booking-receipt" aria-live="polite"></div>
+          <button class="btn btn--primary booking__submit" id="booking-submit" type="submit">Забронювати</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script type="module" src="js/app.js"></script>

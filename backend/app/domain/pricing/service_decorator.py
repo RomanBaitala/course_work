@@ -23,6 +23,13 @@ PER_NIGHT_SERVICE_TYPES = {ServiceType.MEAL}
 
 ReceiptLine = Tuple[str, float]
 
+ROOM_TYPE_TITLES = {"economy": "економ", "standard": "стандарт", "deluxe": "люкс"}
+
+
+def _amount(value: float) -> str:
+    """1350.0 → «1350», 99.5 → «99.5» (для рядків чека)."""
+    return f"{value:g}"
+
 
 class PricedItem(ABC):
     """
@@ -70,8 +77,9 @@ class BaseRoomStay(PricedItem):
 
     def get_receipt_lines(self) -> List[ReceiptLine]:
         return [(
-            f"Проживання в номері {self.room.room_number} ({self.room.room_type.value}), "
-            f"{self._nights} ноч. × {self.room.base_price_per_night}",
+            f"Проживання в номері {self.room.room_number} "
+            f"({ROOM_TYPE_TITLES.get(self.room.room_type.value, self.room.room_type.value)}), "
+            f"{self._nights} ноч. × {_amount(self.room.base_price_per_night)} грн",
             self.calculate_cost(),
         )]
 
@@ -115,7 +123,7 @@ class PerNightServiceDecorator(ServiceDecorator):
         return round(self.service.price * self.nights, 2)
 
     def _line_title(self) -> str:
-        return f"{self.service.name}, {self.nights} ноч. × {self.service.price}"
+        return f"{self.service.name}, {self.nights} ноч. × {_amount(self.service.price)} грн"
 
 
 class OneTimeServiceDecorator(ServiceDecorator):
