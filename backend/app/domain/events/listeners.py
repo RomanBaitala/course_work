@@ -38,12 +38,12 @@ class NotificationListener(BookingEventListener):
     """
 
     TEMPLATES = {
-        BookingEventType.CREATED: ("Бронювання прийнято", "Ваше бронювання №{id} на номер {room} ({check_in} – {check_out}) створено. Сума: {total} грн."),
-        BookingEventType.CONFIRMED: ("Бронювання підтверджено", "Бронювання №{id} підтверджене. Чекаємо на вас {check_in}!"),
-        BookingEventType.CHECKED_IN: ("Ласкаво просимо!", "Ви заселилися в номер {room}. Гарного відпочинку!"),
-        BookingEventType.CHECKED_OUT: ("Дякуємо за візит", "Проживання завершено. Нараховано бонусів: {earned}."),
-        BookingEventType.CANCELLED: ("Бронювання скасовано", "Бронювання №{id} скасовано. Використані бонуси повернено на рахунок."),
-        BookingEventType.EXTENDED: ("Проживання продовжено", "Нова дата виїзду: {check_out}. Нова сума: {total} грн."),
+        BookingEventType.CREATED: ("Бронювання прийнято", "Номер {room}, {check_in} – {check_out}. До сплати {total} грн. Чекайте на підтвердження від готелю."),
+        BookingEventType.CONFIRMED: ("Бронювання підтверджено", "Номер {room} чекає на вас {check_in} з 14:00."),
+        BookingEventType.CHECKED_IN: ("Ласкаво просимо!", "Ви заселилися в номер {room}. Виселення {check_out} до 12:00."),
+        BookingEventType.CHECKED_OUT: ("Дякуємо за візит", "Проживання в номері {room} завершено. Нараховано {earned} бонусів."),
+        BookingEventType.CANCELLED: ("Бронювання скасовано", "Бронювання номера {room} на {check_in} – {check_out} скасовано. Списані бонуси повернено на рахунок."),
+        BookingEventType.EXTENDED: ("Проживання продовжено", "Номер {room}: нова дата виїзду {check_out}. До сплати {total} грн."),
     }
 
     def __init__(self) -> None:
@@ -54,12 +54,11 @@ class NotificationListener(BookingEventListener):
         b = event.booking
         subject, template = self.TEMPLATES[event.event_type]
         text = template.format(
-            id=b.id[:8],
             room=b.room.room_number,
-            check_in=b.check_in_date.isoformat(),
-            check_out=b.check_out_date.isoformat(),
-            total=b.total_price,
-            earned=b.earned_bonus_points,
+            check_in=b.check_in_date.strftime("%d.%m.%Y"),
+            check_out=b.check_out_date.strftime("%d.%m.%Y"),
+            total=f"{b.total_price:,.0f}".replace(",", " "),
+            earned=f"{b.earned_bonus_points:g}",
         )
         for channel, address in (("email", b.guest.email), ("sms", b.guest.phone)):
             if address:

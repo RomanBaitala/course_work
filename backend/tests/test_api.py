@@ -37,6 +37,7 @@ from app.api.v1.admin import (
 )
 from app.api.v1.bookings import cancel_booking, create_booking, extend_booking, get_my_bookings, quote_booking
 from app.api.v1.packages import get_packages
+from app.api.v1.users import get_user_loyalty, get_user_notifications
 from app.api.v1.rooms import get_room_by_id, get_rooms
 from app.api.v1.schemas import (
     CreateBookingRequest,
@@ -317,6 +318,27 @@ class TestHotelAPI(unittest.TestCase):
         """Підтверджене бронювання з seed (номер 201, сьогодні +2…+5)."""
         from app.repositories import BookingRepository
         return BookingRepository().get_by_id("bk-sample-01")
+
+    # -------------------------------------------------------- кабінет гостя ---
+
+    def test_user_loyalty_card(self):
+        loyalty = get_user_loyalty("usr-client-01")
+        self.assertEqual(loyalty.loyalty_tier, "gold")
+        self.assertEqual(loyalty.discount_percent, 10.0)
+        self.assertEqual(loyalty.cashback_percent, 7.0)
+        self.assertEqual(loyalty.next_tier, "platinum")
+        self.assertGreaterEqual(loyalty.completed_stays, 1)
+
+    def test_user_receives_notification_after_booking(self):
+        today = date.today()
+        create_booking(CreateBookingRequest(
+            guest_id="usr-client-02",
+            room_id=self.room_repo.get_by_number("101").id,
+            check_in_date=today + timedelta(days=100),
+            check_out_date=today + timedelta(days=101),
+        ))
+        subjects = [n.subject for n in get_user_notifications("usr-client-02")]
+        self.assertIn("Бронювання прийнято", subjects)
 
 
 if __name__ == "__main__":

@@ -112,6 +112,26 @@ class ExtendBookingRequest(BaseModel):
     new_check_out_date: date = Field(..., description="Нова дата виїзду (YYYY-MM-DD)")
 
 
+class LoyaltyResponse(BaseModel):
+    """Стан програми лояльності гостя для особистого кабінету."""
+
+    loyalty_tier: str
+    bonus_points: float
+    discount_percent: float = Field(..., description="Знижка на проживання за рівнем картки, %")
+    cashback_percent: float = Field(..., description="Кешбек бонусами після виселення, %")
+    completed_stays: int
+    next_tier: Optional[str] = None
+    stays_to_next_tier: Optional[int] = None
+
+
+class NotificationResponse(BaseModel):
+    channel: str = Field(..., description="email або sms")
+    recipient: str
+    subject: str
+    message: str
+    sent_at: datetime
+
+
 class BookingResponse(BaseModel):
     id: str
     guest: UserResponse

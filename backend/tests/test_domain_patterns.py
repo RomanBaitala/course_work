@@ -115,7 +115,7 @@ class TestBookingBuilder(unittest.TestCase):
     def setUp(self):
         self.builder = BookingBuilder()
         self.guest = User(
-            full_name="Тарас Шевченко",
+            full_name="Андрій Мельник",
             email="taras@example.ua",
             phone="+380501112233",
             bonus_points=300.0,
@@ -135,7 +135,7 @@ class TestBookingBuilder(unittest.TestCase):
         )
 
         self.assertIsInstance(booking, Booking)
-        self.assertEqual(booking.guest.full_name, "Тарас Шевченко")
+        self.assertEqual(booking.guest.full_name, "Андрій Мельник")
         self.assertEqual(booking.room.room_number, "202")
         self.assertEqual(booking.nights_count, 2)
         self.assertEqual(booking.used_bonus_points, 100.0)
