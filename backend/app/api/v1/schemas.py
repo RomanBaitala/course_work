@@ -4,7 +4,7 @@ Ensures strong typing, request validation, and automatic OpenAPI schema generati
 """
 
 from datetime import date, datetime
-from typing import List, Optional
+from typing import Dict, List, Optional
 import os
 import sys
 
@@ -134,16 +134,79 @@ class UpdateBookingStatusRequest(BaseModel):
 
 # --- Admin Report Schemas ---
 
+class MonthlyRevenue(BaseModel):
+    month: str = Field(..., description="YYYY-MM")
+    revenue: float
+    by_category: Dict[str, float] = Field(..., description="Виручка місяця по категоріях номерів")
+
+
+class CategoryRevenue(BaseModel):
+    room_type: str
+    bookings_count: int
+    revenue: float
+    share: float = Field(..., description="Частка у загальній виручці, %")
+
+
 class FinancialReportResponse(BaseModel):
+    period_from: date
+    period_to: date
     total_bookings: int
     total_revenue: float
     avg_booking_value: float
-    monthly_revenue: List[dict]
-    revenue_by_category: List[dict]
+    monthly_revenue: List[MonthlyRevenue]
+    revenue_by_category: List[CategoryRevenue]
+
+
+class MonthlyOccupancy(BaseModel):
+    month: str
+    booked_nights: int
+    capacity_nights: int
+    occupancy_rate: float
+
+
+class CategoryOccupancy(BaseModel):
+    room_type: str
+    rooms: int
+    booked_nights: int
+    occupancy_rate: float
+
+
+class RoomOccupancy(BaseModel):
+    room_number: str
+    room_type: str
+    booked_nights: int
+    occupancy_rate: float
 
 
 class OccupancyReportResponse(BaseModel):
+    period_from: date
+    period_to: date
     total_rooms: int
-    available_rooms: int
-    occupied_rooms: int
-    occupancy_rate_percentage: float
+    available_rooms: int = Field(..., description="Вільні зараз")
+    occupied_rooms: int = Field(..., description="Заселені зараз")
+    occupancy_rate_percentage: float = Field(..., description="Завантаженість зараз, %")
+    period_occupancy_rate: float = Field(..., description="Завантаженість за період (зайняті ночі / усі ночі), %")
+    by_month: List[MonthlyOccupancy]
+    by_category: List[CategoryOccupancy]
+    by_room: List[RoomOccupancy]
+
+
+class ClientRating(BaseModel):
+    rank: int
+    guest_id: str
+    full_name: str
+    email: str
+    loyalty_tier: str
+    visits: int
+    nights: int
+    total_spent: float
+    avg_check: float
+    last_visit: date
+    is_regular: bool
+
+
+class RegularClientsReportResponse(BaseModel):
+    min_visits: int
+    clients_total: int
+    regular_clients: int
+    clients: List[ClientRating]

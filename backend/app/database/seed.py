@@ -6,6 +6,7 @@
 
 from datetime import date, datetime, timedelta
 import os
+import random
 import sys
 
 # Додаємо корінь backend у sys.path
@@ -228,7 +229,90 @@ def seed_database(manager: DatabaseManager = db_manager):
     booking_repo.create(booking_1)
     booking_repo.create(booking_2)
 
+    # 5. Історія проживань за ~6 місяців — щоб звіти та графіки адміністратора мали дані
+    history_count = _seed_history(
+        manager, room_repo, user_repo, booking_repo, saved_rooms, services,
+        guests=[client_1, client_2] + _seed_extra_guests(user_repo),
+        reserved=[booking_1, booking_2],
+    )
+    print(f"Створено {history_count + 2} бронювань.")
+
     print("✅ Базу даних успішно ініціалізовано та наповнено початковими даними!")
+
+
+# Постійні клієнти (часто повертаються) та разові гості
+EXTRA_GUESTS = [
+    ("usr-client-03", "Тарас Шевченко", "taras.shevchenko@example.ua", LoyaltyTier.SILVER, 180.0, 8),
+    ("usr-client-04", "Ліна Костенко", "lina.kostenko@example.ua", LoyaltyTier.STANDARD, 60.0, 5),
+    ("usr-client-05", "Григорій Сковорода", "h.skovoroda@example.ua", LoyaltyTier.GOLD, 520.0, 7),
+    ("usr-client-06", "Марія Заньковецька", "m.zankovetska@example.ua", LoyaltyTier.STANDARD, 0.0, 3),
+    ("usr-client-07", "Олена Пчілка", "olena.pchilka@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
+    ("usr-client-08", "Михайло Коцюбинський", "m.kotsiubynskyi@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
+    ("usr-client-09", "Ольга Кобилянська", "o.kobylianska@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
+    ("usr-client-10", "Василь Стефаник", "v.stefanyk@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
+]
+# Ваги вибору для клієнтів client_1, client_2 (перші два) та EXTRA_GUESTS
+BASE_GUEST_WEIGHTS = [9, 6]
+
+
+def _seed_extra_guests(user_repo):
+    guests = []
+    for uid, name, email, tier, bonus, _ in EXTRA_GUESTS:
+        guests.append(user_repo.save(User(id=uid, full_name=name, email=email, role=UserRole.CLIENT,
+                                          loyalty_tier=tier, bonus_points=bonus)))
+    return guests
+
+
+def _seed_history(manager, room_repo, user_repo, booking_repo, rooms, services, guests, reserved) -> int:
+    """
+    Генерує історію бронювань без перетинів дат у кожному номері: минулі проживання
+    (виселено / іноді скасовано), поточні (заселено) та майбутні (створено / підтверджено).
+    Генерація детермінована (random.Random(42)), але дати рахуються від сьогодні.
+    Вартість рахує BookingService — так само, як для справжніх бронювань.
+    """
+    from app.services.booking_service import create_booking_service
+
+    pricing = create_booking_service(manager)
+    rng = random.Random(42)
+    today = date.today()
+    weights = BASE_GUEST_WEIGHTS + [g[5] for g in EXTRA_GUESTS]
+    busy = {}
+    for b in reserved:
+        busy.setdefault(b.room.id, []).append((b.check_in_date, b.check_out_date))
+
+    count = 0
+    for room in rooms:
+        day = today - timedelta(days=175 - rng.randint(0, 6))
+        while True:
+            check_in, nights = day, rng.randint(1, 6)
+            check_out = check_in + timedelta(days=nights)
+            if check_out > today + timedelta(days=25):
+                break
+            day = check_out + timedelta(days=rng.randint(1, 6))
+            if any(check_in < end and check_out > start for start, end in busy.get(room.id, [])):
+                continue
+
+            guest = rng.choices(guests, weights=weights)[0]
+            chosen = [s for s in services if rng.random() < 0.3]
+            quote = pricing.calculate_price(guest, room, check_in, check_out, chosen)
+
+            if check_out <= today:
+                status = BookingStatus.CANCELLED if rng.random() < 0.08 else BookingStatus.CHECKED_OUT
+            elif check_in <= today:
+                status = BookingStatus.CHECKED_IN
+            else:
+                status = rng.choice([BookingStatus.CREATED, BookingStatus.CONFIRMED])
+
+            count += 1
+            booking_repo.create(Booking(
+                id=f"bk-hist-{count:03d}", guest=guest, room=room,
+                check_in_date=check_in, check_out_date=check_out, services=chosen,
+                status=status, total_price=quote.total, earned_bonus_points=quote.bonus_to_earn,
+                created_at=datetime.combine(check_in - timedelta(days=rng.randint(2, 20)), datetime.min.time()),
+            ))
+            if status == BookingStatus.CHECKED_IN:
+                room_repo.update_status(room.id, RoomStatus.OCCUPIED)
+    return count
 
 
 if __name__ == "__main__":

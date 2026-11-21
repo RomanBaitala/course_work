@@ -30,6 +30,7 @@ from app.api.v1.admin import (
     get_all_hotel_bookings,
     get_financial_report,
     get_occupancy_report,
+    get_regular_clients_report,
     update_booking_status,
     update_room,
     update_service,
@@ -162,6 +163,14 @@ class TestHotelAPI(unittest.TestCase):
         report = get_occupancy_report()
         self.assertGreaterEqual(report.total_rooms, 7)
         self.assertGreaterEqual(report.available_rooms, 1)
+        self.assertEqual(len(report.by_month), 6)
+        self.assertGreater(report.period_occupancy_rate, 0)
+
+    def test_admin_regular_clients_report(self):
+        report = get_regular_clients_report()
+        self.assertGreater(report.regular_clients, 0)
+        visits = [c.visits for c in report.clients]
+        self.assertEqual(visits, sorted(visits, reverse=True))
 
     def test_cancel_booking(self):
         # Створюємо нову бронь і потім скасовуємо її

@@ -4,6 +4,7 @@ Endpoints for Hotel Administration and Analytics Reports.
 
 import os
 import sys
+from datetime import date
 from typing import List, Optional
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "libs")))
@@ -15,8 +16,10 @@ from app.api.v1.bookings import _booking_to_response, http_error
 from app.api.v1.rooms import _entity_to_response as _room_to_response
 from app.api.v1.schemas import (
     BookingResponse,
+    ClientRating,
     FinancialReportResponse,
     OccupancyReportResponse,
+    RegularClientsReportResponse,
     RoomResponse,
     RoomUpsertRequest,
     ServiceResponse,
@@ -27,42 +30,42 @@ from app.domain.factories.room_factory import RoomFactoryProvider
 from app.domain.models.enums import Amenity, BookingStatus, RoomStatus, RoomType
 from app.repositories import BookingRepository, RoomRepository, ServiceRepository
 from app.services.booking_service import BookingError, get_booking_service
+from app.services.report_service import ReportService
 
 router = APIRouter(prefix="/admin", tags=["Admin & Analytics"])
 booking_repo = BookingRepository()
 room_repo = RoomRepository()
 service_repo = ServiceRepository()
+report_service = ReportService(booking_repo, room_repo)
 
 
-@router.get("/reports/financial", response_model=FinancialReportResponse, summary="Фінансовий звіт для керівництва")
-def get_financial_report():
-    """Повертає загальну виручку, помісячну динаміку та прибутковість за категоріями номерів."""
-    summary = booking_repo.get_financial_summary()
-    return FinancialReportResponse(
-        total_bookings=summary["total_bookings"],
-        total_revenue=summary["total_revenue"],
-        avg_booking_value=summary["avg_booking_value"],
-        monthly_revenue=summary["monthly_revenue"],
-        revenue_by_category=summary["revenue_by_category"],
-    )
+@router.get("/reports/financial", response_model=FinancialReportResponse, summary="Звіт про виручку")
+def get_financial_report(date_from: Optional[date] = None, date_to: Optional[date] = None):
+    """
+    Виручка за період (за замовчуванням — останні 6 місяців): загалом, по місяцях
+    та по категоріях номерів. Враховуються підтверджені, поточні та завершені бронювання.
+    """
+    try:
+        return FinancialReportResponse(**report_service.revenue_report(date_from, date_to))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.get("/reports/occupancy", response_model=OccupancyReportResponse, summary="Звіт про завантаженість номерного фонду")
-def get_occupancy_report():
-    """Розраховує поточний відсоток завантаженості номерів."""
-    all_rooms = room_repo.get_all()
-    total = len(all_rooms)
-    available = len([r for r in all_rooms if r.status == RoomStatus.AVAILABLE])
-    occupied = total - available
+@router.get("/reports/occupancy", response_model=OccupancyReportResponse, summary="Звіт про завантаженість номерів")
+def get_occupancy_report(date_from: Optional[date] = None, date_to: Optional[date] = None):
+    """Поточний стан номерів і завантаженість за період: по місяцях, категоріях та номерах (%)."""
+    try:
+        return OccupancyReportResponse(**report_service.occupancy_report(date_from, date_to))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
-    rate = round((occupied / total) * 100, 1) if total > 0 else 0.0
 
-    return OccupancyReportResponse(
-        total_rooms=total,
-        available_rooms=available,
-        occupied_rooms=occupied,
-        occupancy_rate_percentage=rate,
-    )
+@router.get("/reports/clients", response_model=RegularClientsReportResponse, summary="Постійні клієнти")
+def get_regular_clients_report(min_visits: int = 3):
+    """Рейтинг клієнтів за кількістю візитів і сумою витрат; постійний — від min_visits візитів."""
+    report = report_service.regular_clients_report(min_visits)
+    report["clients"] = [ClientRating(**c) for c in report["clients"]]
+    return RegularClientsReportResponse(**report)
 
 
 @router.get("/bookings", response_model=List[BookingResponse], summary="Перегляд усіх бронювань готелю")

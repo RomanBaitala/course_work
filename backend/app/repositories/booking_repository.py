@@ -195,47 +195,27 @@ class BookingRepository:
 
     # --- Аналітика для адміністратора ---
 
-    def get_financial_summary(self) -> Dict[str, Any]:
-        """Повертає загальну виручку, середній чек та кількість активних замовлень."""
+    def fetch_report_rows(self, date_from: Optional[date] = None, date_to: Optional[date] = None) -> List[Dict[str, Any]]:
+        """
+        «Плоскі» рядки бронювань із категорією номера та даними гостя для звітів.
+        З періодом повертаються бронювання, що хоча б частково в нього потрапляють.
+        """
+        query = """
+            SELECT b.id, b.guest_id, u.full_name, u.email, u.loyalty_tier,
+                   b.room_id, r.room_number, r.room_type,
+                   b.check_in_date, b.check_out_date, b.status, b.total_price
+            FROM bookings b
+            JOIN rooms r ON r.id = b.room_id
+            JOIN users u ON u.id = b.guest_id
+            WHERE 1=1
+        """
+        params: List[Any] = []
+        if date_from:
+            query += " AND b.check_out_date > ?"
+            params.append(date_from.isoformat())
+        if date_to:
+            query += " AND b.check_in_date < ?"
+            params.append(date_to.isoformat())
+        query += " ORDER BY b.check_in_date;"
         with self.manager.connection() as conn:
-            cursor = conn.execute(
-                """
-                SELECT
-                    COUNT(*) as total_bookings,
-                    TOTAL(total_price) as total_revenue,
-                    AVG(total_price) as avg_booking_value
-                FROM bookings
-                WHERE status != 'cancelled';
-                """
-            )
-            summary = dict(cursor.fetchone())
-
-            cursor = conn.execute(
-                """
-                SELECT strftime('%Y-%m', check_in_date) as month, TOTAL(total_price) as monthly_revenue
-                FROM bookings
-                WHERE status != 'cancelled'
-                GROUP BY month
-                ORDER BY month ASC;
-                """
-            )
-            monthly = [dict(r) for r in cursor.fetchall()]
-
-            cursor = conn.execute(
-                """
-                SELECT r.room_type, COUNT(b.id) as bookings_count, TOTAL(b.total_price) as revenue
-                FROM bookings b
-                JOIN rooms r ON b.room_id = r.id
-                WHERE b.status != 'cancelled'
-                GROUP BY r.room_type;
-                """
-            )
-            by_category = [dict(r) for r in cursor.fetchall()]
-
-            return {
-                "total_bookings": summary["total_bookings"] or 0,
-                "total_revenue": round(summary["total_revenue"] or 0.0, 2),
-                "avg_booking_value": round(summary["avg_booking_value"] or 0.0, 2),
-                "monthly_revenue": monthly,
-                "revenue_by_category": by_category,
-            }
+            return [dict(r) for r in conn.execute(query, params).fetchall()]
