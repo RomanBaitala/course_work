@@ -80,7 +80,33 @@
     <section class="section" id="rooms" aria-labelledby="rooms-title">
       <div class="container">
         <h2 class="section-title" id="rooms-title">Номери</h2>
-        <p class="section-lead">Каталог номерів з’явиться тут.</p>
+        <p class="section-lead" id="catalog-summary" aria-live="polite"></p>
+
+        <div class="catalog">
+          <aside class="filters" aria-label="Фільтри">
+            <div class="filter-group">
+              <span class="filter-title" id="type-label">Категорія</span>
+              <div class="segmented" id="room-type-tabs" role="group" aria-labelledby="type-label">
+                <button type="button" data-type="" aria-pressed="true">Усі</button>
+                <button type="button" data-type="economy" aria-pressed="false">Економ</button>
+                <button type="button" data-type="standard" aria-pressed="false">Стандарт</button>
+                <button type="button" data-type="deluxe" aria-pressed="false">Люкс</button>
+              </div>
+            </div>
+
+            <label class="filter-group field">
+              <span class="filter-title">Ціна за ніч, до (грн)</span>
+              <input type="number" id="filter-max-price" min="0" step="100" placeholder="Будь-яка" inputmode="numeric">
+            </label>
+
+            <fieldset class="filter-group">
+              <legend class="filter-title">Зручності</legend>
+              <div class="chips" id="filter-amenities"></div>
+            </fieldset>
+          </aside>
+
+          <div class="room-list" id="room-list"></div>
+        </div>
       </div>
     </section>
 

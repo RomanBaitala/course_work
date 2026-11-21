@@ -34,3 +34,29 @@ export function toast(message, kind = "info") {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, 4000);
 }
+
+export const ROOM_TYPE_LABELS = { economy: "Економ", standard: "Стандарт", deluxe: "Люкс" };
+
+export const AMENITY_LABELS = {
+  wi_fi: "Wi-Fi",
+  smart_tv: "Smart TV",
+  air_conditioning: "Кондиціонер",
+  balcony: "Балкон",
+  mini_bar: "Мінібар",
+  jacuzzi: "Джакузі",
+  safe: "Сейф",
+  work_desk: "Робочий стіл",
+  mountain_view: "Вид на гори",
+  city_view: "Вид на місто",
+};
+
+export function nightsBetween(checkIn, checkOut) {
+  return Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000);
+}
+
+export function plural(n, one, few, many) {
+  const mod10 = n % 10, mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+  return many;
+}

@@ -4,15 +4,11 @@
  */
 
 import { api } from "./api.js";
+import { initCatalog } from "./catalog.js";
+import { state } from "./state.js";
 import { addDays, escapeHtml, isoDate, toast } from "./ui.js";
 
 const USER_KEY = "brama.currentUser";
-
-export const state = {
-  user: null,
-  users: [],
-  search: { check_in: null, check_out: null, guests: 2 },
-};
 
 function readStoredUser() {
   try { return localStorage.getItem(USER_KEY); } catch { return null; }
@@ -106,5 +102,5 @@ function initMobileNav() {
 initMobileNav();
 initSearchForm();
 initHeroPhoto();
+initCatalog();
 await initUserSwitch();
-document.dispatchEvent(new CustomEvent("app:ready", { detail: state }));
