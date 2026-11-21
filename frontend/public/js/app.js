@@ -7,6 +7,7 @@ import { api } from "./api.js";
 import { initBooking } from "./booking.js";
 import { initCabinet } from "./cabinet.js";
 import { initCatalog } from "./catalog.js";
+import { initPackages } from "./packages.js";
 import { state } from "./state.js";
 import { addDays, escapeHtml, isoDate, toast } from "./ui.js";
 
@@ -107,5 +108,6 @@ initHeroPhoto();
 initCatalog();
 initBooking();
 initCabinet();
+initPackages();
 await initUserSwitch();
 document.dispatchEvent(new CustomEvent("user:ready", { detail: state.user }));

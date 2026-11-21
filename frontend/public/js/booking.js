@@ -62,6 +62,7 @@ export function openBooking(selectedRoom) {
   renderServices();
   renderPackages();
   renderBonus();
+  preselectPackage();
   syncMode();
 
   dialog.showModal();
@@ -90,6 +91,15 @@ function renderServices() {
       </span>
       <span class="option__price">${formatMoney(s.price)} ${PER_NIGHT_TYPES.has(s.service_type) ? "за ніч" : "разово"}</span>
     </label>`).join("");
+}
+
+/** Пакет, обраний у секції «Пакети», підставляється, якщо він доступний для цього номера. */
+function preselectPackage() {
+  const radio = state.preferredPackage &&
+    form.querySelector(`input[name="package_code"][value="${state.preferredPackage}"]`);
+  if (!radio) return;
+  radio.checked = true;
+  form.querySelector('input[name="mode"][value="package"]').checked = true;
 }
 
 function renderPackages() {
@@ -188,6 +198,7 @@ async function submitBooking(event) {
       "success",
     );
     Object.assign(state.user, booking.guest);
+    state.preferredPackage = null;
     document.dispatchEvent(new CustomEvent("booking:created", { detail: booking }));
   } catch (e) {
     document.getElementById("booking-receipt").insertAdjacentHTML(

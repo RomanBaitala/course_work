@@ -476,6 +476,42 @@ input, select {
   font-size: var(--step--1);
 }
 
+/* ----------------------------------------------------------------- пакети */
+
+.package-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1.25rem;
+}
+
+.package {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border-top: 3px solid var(--brass);
+  border-radius: 0 0 10px 10px;
+  background: var(--paper);
+}
+.package > p { margin: 0; }
+.package__title { margin: 0; font: var(--step-2) / 1.2 var(--font-display); color: var(--green); }
+.package__desc { color: var(--muted); }
+
+.package__services {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.75rem 0;
+  border-block: 1px solid var(--line);
+  list-style: none;
+  font-size: var(--step--1);
+}
+.package__services li { display: flex; justify-content: space-between; gap: 1rem; }
+.package__services li span:last-child { white-space: nowrap; color: var(--muted); }
+
+.package__price strong { font: var(--step-1) / 1.2 var(--font-display); }
+.package .btn { margin-top: auto; align-self: flex-start; }
+
 /* ---------------------------------------------------------------- кабінет */
 
 .visually-hidden {

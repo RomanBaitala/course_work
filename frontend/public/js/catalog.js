@@ -67,6 +67,13 @@ export function initCatalog() {
   loadRooms();
 }
 
+/** Встановлює категорію з інших секцій (напр. з пакетів) і перезавантажує каталог. */
+export function setRoomType(type) {
+  filters.room_type = type;
+  for (const b of els.tabs.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.type === type));
+  loadRooms();
+}
+
 function resetFilters() {
   filters.room_type = "";
   filters.max_price = "";

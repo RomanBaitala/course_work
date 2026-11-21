@@ -45,7 +45,7 @@ PACKAGES: Dict[str, StayPackage] = {
         StayPackage(
             code="vip",
             title="VIP",
-            description="Повний набір: сніданок, трансфер, SPA та додаткове прибирання — лише в Люксі.",
+            description="Повний набір: сніданок, трансфер, SPA та експрес-хімчистка одягу — лише в Люксі.",
             service_types=(ServiceType.MEAL, ServiceType.TRANSFER, ServiceType.SPA, ServiceType.CLEANING),
             room_types=frozenset({RoomType.DELUXE}),
             min_nights=2,
