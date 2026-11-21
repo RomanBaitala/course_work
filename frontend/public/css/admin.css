@@ -109,6 +109,31 @@
 .cell-main { display: block; font-weight: 500; }
 .cell-sub { display: block; font-size: var(--step--1); color: var(--muted); }
 
+.admin-subtitle { margin: 2rem 0 0.25rem; font: var(--step-2) / 1.2 var(--font-display); color: var(--green); }
+
+.room-state { font-size: var(--step--1); font-weight: 600; }
+.room-state--available { color: var(--ok); }
+.room-state--occupied, .room-state--booked { color: #24507a; }
+.room-state--maintenance { color: var(--danger); }
+
+.price-input { width: 7rem; min-height: 2.25rem; text-align: right; }
+
+.dialog--narrow { width: min(100% - 2rem, 40rem); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-grid__wide { grid-column: 1 / -1; }
+.form-grid textarea {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  font: inherit;
+  color: var(--ink);
+  resize: vertical;
+}
+.dialog__footer { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }
+.dialog__footer #delete-room { margin-right: auto; }
+#room-form .form-error { margin-top: 1rem; }
+.form-error[hidden] { display: none; }
+
 @media (max-width: 960px) {
   .admin { grid-template-columns: 1fr; }
   .admin-nav {
@@ -128,4 +153,5 @@
   .admin-head { flex-direction: column; gap: 0.25rem; }
   .toolbar .segmented--row { display: flex; flex-wrap: wrap; }
   .toolbar__search, .toolbar__search input { width: 100%; }
+  .form-grid { grid-template-columns: 1fr; }
 }

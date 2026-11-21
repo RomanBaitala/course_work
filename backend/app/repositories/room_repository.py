@@ -143,6 +143,6 @@ class RoomRepository:
         with self.manager.connection() as conn:
             row = conn.execute("SELECT COUNT(*) AS c FROM bookings WHERE room_id = ?", (room_id,)).fetchone()
             if row["c"]:
-                raise ValueError("Номер має історію бронювань — переведіть його у статус maintenance.")
+                raise ValueError("Номер має історію бронювань, тому його не можна видалити. Переведіть його у стан «На обслуговуванні».")
             cursor = conn.execute("DELETE FROM rooms WHERE id = ?", (room_id,))
             return cursor.rowcount > 0

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Номери і послуги — адміністрування готелю «Брама»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body class="admin" data-page="rooms">
+  <a class="skip-link" href="#main">Перейти до змісту</a>
+
+  <aside class="admin-nav">
+    <a class="admin-nav__logo" href="./">Брама</a>
+    <p class="admin-nav__role">Адміністрування</p>
+    <nav aria-label="Розділи адміністрування">
+      <a href="./" data-nav="bookings">Бронювання</a>
+      <a href="rooms.html" data-nav="rooms">Номери і послуги</a>
+      <a href="analytics.html" data-nav="analytics">Аналітика</a>
+    </nav>
+    <a class="admin-nav__site" href="../">Сайт готелю</a>
+  </aside>
+
+  <main class="admin-main" id="main">
+    <header class="admin-head">
+      <h1 class="admin-title">Номери і послуги</h1>
+      <button class="btn btn--primary" type="button" id="add-room">Додати номер</button>
+    </header>
+
+    <section aria-labelledby="rooms-title">
+      <h2 class="admin-subtitle" id="rooms-title">Номерний фонд</h2>
+      <p class="muted">Номер на обслуговуванні не показується гостям у пошуку. Видалити можна лише номер без бронювань.</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Номер</th>
+              <th scope="col">Категорія</th>
+              <th scope="col" class="num">Ціна за ніч</th>
+              <th scope="col" class="num">Місць</th>
+              <th scope="col">Зручності</th>
+              <th scope="col">Стан</th>
+              <th scope="col"><span class="visually-hidden">Дії</span></th>
+            </tr>
+          </thead>
+          <tbody id="rooms-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="services-title">
+      <h2 class="admin-subtitle" id="services-title">Додаткові послуги</h2>
+      <p class="muted">Нова ціна одразу діє в розрахунку на сайті та в пакетах проживання.</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Послуга</th>
+              <th scope="col">Тарифікація</th>
+              <th scope="col" class="num">Ціна, грн</th>
+              <th scope="col"><span class="visually-hidden">Дії</span></th>
+            </tr>
+          </thead>
+          <tbody id="services-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="dialog dialog--narrow" id="room-dialog" aria-labelledby="room-dialog-title">
+    <form class="booking" id="room-form" novalidate>
+      <header class="dialog__header">
+        <div>
+          <h2 class="dialog__title" id="room-dialog-title">Новий номер</h2>
+          <p class="muted" id="room-dialog-hint"></p>
+        </div>
+        <button class="dialog__close" type="button" data-close aria-label="Закрити">✕</button>
+      </header>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Номер кімнати</span>
+          <input name="room_number" required maxlength="10" placeholder="Напр. 401">
+        </label>
+        <label class="field">
+          <span>Категорія</span>
+          <select name="room_type">
+            <option value="economy">Економ</option>
+            <option value="standard" selected>Стандарт</option>
+            <option value="deluxe">Люкс</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Ціна за ніч, грн</span>
+          <input name="base_price_per_night" type="number" min="1" step="50" placeholder="Тариф категорії">
+        </label>
+        <label class="field">
+          <span>Місць</span>
+          <input name="capacity" type="number" min="1" max="8" placeholder="Як у категорії">
+        </label>
+        <label class="field form-grid__wide">
+          <span>Стан</span>
+          <select name="status">
+            <option value="available">Вільний</option>
+            <option value="occupied">Зайнятий</option>
+            <option value="maintenance">На обслуговуванні</option>
+          </select>
+        </label>
+        <label class="field form-grid__wide">
+          <span>Опис</span>
+          <textarea name="description" rows="3" placeholder="Типовий опис категорії"></textarea>
+        </label>
+        <fieldset class="form-grid__wide booking__group">
+          <legend class="filter-title">Зручності</legend>
+          <div class="chips" id="room-amenities"></div>
+          <p class="muted" id="amenities-hint">Нічого не обрано — буде типовий набір категорії.</p>
+        </fieldset>
+        <label class="field form-grid__wide">
+          <span>Посилання на фото</span>
+          <input name="photo_url" type="url" placeholder="Типове фото категорії">
+        </label>
+      </div>
+
+      <p class="form-error" id="room-form-error" hidden></p>
+
+      <div class="dialog__footer">
+        <button class="btn btn--danger" type="button" id="delete-room" hidden>Видалити номер</button>
+        <button class="btn" type="button" data-close>Скасувати</button>
+        <button class="btn btn--primary" type="submit" id="save-room">Додати номер</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="../js/admin/nav.js"></script>
+  <script type="module" src="../js/admin/rooms.js"></script>
+</body>
+</html>
