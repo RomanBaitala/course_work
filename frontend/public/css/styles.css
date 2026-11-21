@@ -1,0 +1,313 @@
+/*
+ * Готель «Брама» — стилі клієнтського сайту.
+ * Мотив — арка міської брами старого Львова: аркова рамка фото в шапці сайту.
+ * Палітра: пляшково-зелений (старі львівські аптеки й трамваї), латунь, холодний камінь.
+ */
+
+:root {
+  --green: #1e3b34;
+  --green-soft: #2e5249;
+  --brass: #a8792e;
+  --brass-soft: #f1e6d2;
+  --stone: #e8ece9;
+  --paper: #f7f8f6;
+  --ink: #17201d;
+  --muted: #5a6762;
+  --line: #cad2cd;
+  --danger: #9e3a2b;
+  --ok: #2f6b4f;
+
+  --font-display: "Prata", "Georgia", serif;
+  --font-body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+
+  /* модульна шкала 1.25 */
+  --step--1: 0.8rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.563rem;
+  --step-3: 1.953rem;
+  --step-4: 2.441rem;
+
+  --radius-control: 6px;
+  --container: 72rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--step-0) / 1.55 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+img { max-width: 100%; display: block; }
+
+a { color: var(--green); text-underline-offset: 0.2em; }
+a:hover { color: var(--brass); }
+
+:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.container {
+  width: min(100% - 2.5rem, var(--container));
+  margin-inline: auto;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  padding: 0.5rem 1rem;
+  background: var(--green);
+  color: var(--paper);
+  z-index: 10;
+}
+.skip-link:focus { top: 1rem; }
+
+/* ---------------------------------------------------------------- шапка */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  min-height: 4.25rem;
+}
+
+.logo {
+  font: var(--step-2) / 1 var(--font-display);
+  color: var(--green);
+  text-decoration: none;
+}
+
+.main-nav {
+  display: flex;
+  gap: 1.5rem;
+  margin-right: auto;
+}
+
+.main-nav a,
+.mobile-nav a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+.main-nav a:hover,
+.mobile-nav a:hover { color: var(--brass); }
+
+.guest-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+.nav-toggle {
+  display: none;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: #fff;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mobile-nav {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 1rem;
+}
+.mobile-nav[hidden] { display: none; }
+
+/* ----------------------------------------------------------- елементи форм */
+
+input, select, button { font: inherit; color: inherit; }
+
+input, select {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: #fff;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+.field input,
+.field select { color: var(--ink); font-size: var(--step-0); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--green);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--green);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover { background: var(--stone); color: var(--green); }
+
+.btn--primary { background: var(--green); color: var(--paper); }
+.btn--primary:hover { background: var(--green-soft); color: var(--paper); }
+
+.btn--danger { border-color: var(--danger); color: var(--danger); }
+.btn--danger:hover { background: #f6e9e6; color: var(--danger); }
+
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ------------------------------------------------------------------ герой */
+
+.hero { padding-block: 3.5rem 4.5rem; }
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 3.5rem;
+  align-items: end;
+}
+
+/* Назва готелю — головний типографічний елемент сторінки */
+.hero-title {
+  margin: 0;
+  font: clamp(4.5rem, 13vw, 9.5rem) / 0.9 var(--font-display);
+  color: var(--green);
+  letter-spacing: -0.02em;
+}
+
+.hero-lead {
+  max-width: 34rem;
+  margin: 1.5rem 0 2.25rem;
+  font-size: var(--step-1);
+  color: var(--muted);
+}
+
+.search {
+  display: grid;
+  grid-template-columns: 1fr 1fr 6rem auto;
+  gap: 0.75rem;
+  align-items: end;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.search > *,
+.search input,
+.search select { min-width: 0; width: 100%; }
+
+.search-hint {
+  margin: 0.75rem 0 0;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+/* Арка брами: рамка фото з півкруглим верхом */
+.hero-gate { display: flex; justify-content: flex-end; }
+
+.gate-arch {
+  width: min(100%, 26rem);
+  aspect-ratio: 3 / 4;
+  border-radius: 999px 999px 0 0;
+  border: 10px solid var(--brass-soft);
+  outline: 1px solid var(--brass);
+  background: var(--stone) center / cover no-repeat;
+}
+
+/* ---------------------------------------------------------------- секції */
+
+.section { padding-block: 4rem; }
+.section--tinted { background: var(--stone); }
+
+.section-title {
+  margin: 0 0 0.5rem;
+  font: var(--step-4) / 1.15 var(--font-display);
+  color: var(--green);
+}
+
+.section-lead {
+  max-width: 40rem;
+  margin: 0 0 2rem;
+  color: var(--muted);
+}
+
+/* ----------------------------------------------------------------- підвал */
+
+.site-footer {
+  padding-block: 2rem;
+  background: var(--green);
+  color: var(--stone);
+  font-size: var(--step--1);
+}
+.site-footer a { color: var(--brass-soft); }
+
+.footer-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.footer-row p { margin: 0; }
+
+/* ---------------------------------------------------------------- тости */
+
+.toast {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  max-width: 24rem;
+  padding: 0.85rem 1.1rem;
+  border-left: 4px solid var(--green);
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 6px 24px rgb(23 32 29 / 0.25);
+  z-index: 20;
+}
+.toast[data-kind="error"] { border-left-color: #e07a68; }
+.toast[data-kind="success"] { border-left-color: #8fc9a9; }
+
+/* ------------------------------------------------------------- адаптивність */
+
+@media (max-width: 860px) {
+  .main-nav, .guest-switch__label { display: none; }
+  .header-row { gap: 0.75rem; }
+  .guest-switch { margin-left: auto; min-width: 0; }
+  .guest-switch select { max-width: 11rem; }
+  .nav-toggle { display: inline-flex; align-items: center; }
+
+  .hero { padding-block: 2rem 3rem; }
+  .hero-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .hero-gate { display: none; }
+
+  .search { grid-template-columns: 1fr 1fr; }
+  .search .btn { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

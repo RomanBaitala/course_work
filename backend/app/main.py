@@ -1,11 +1,15 @@
 """
 Головна точка входу FastAPI додатку "Система управління готелем".
-Підключає REST API маршрути, CORS middleware та автоматичну документацію Swagger.
+Підключає REST API маршрути, CORS middleware, автоматичну документацію Swagger
+та роздає веб-інтерфейс (frontend/public) за адресою /app/.
 """
+
+import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.admin import router as admin_router
 from app.api.v1.bookings import router as bookings_router
@@ -47,7 +51,19 @@ app.include_router(users_router, prefix=api_prefix)
 app.include_router(admin_router, prefix=api_prefix)
 
 
-@app.get("/", tags=["General"])
+# Веб-інтерфейс роздає той самий сервер, тож фронтенд і API на одному origin
+FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "public"))
+if os.path.isdir(FRONTEND_DIR):
+    app.mount("/app", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    """Головна сторінка відкриває сайт готелю."""
+    return RedirectResponse(url="/app/")
+
+
+@app.get("/api", tags=["General"])
 def root():
     """Кореневий ендпоінт перевірки працездатності сервера."""
     return JSONResponse(
@@ -57,6 +73,7 @@ def root():
             "version": "1.0.0",
             "docs_url": "/docs",
             "redoc_url": "/redoc",
+            "web_app": "/app/",
             "endpoints": {
                 "rooms": f"{api_prefix}/rooms",
                 "services": f"{api_prefix}/services",

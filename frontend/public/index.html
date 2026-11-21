@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Готель «Брама» — Львів</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти до змісту</a>
+
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="logo" href="#top" aria-label="Готель «Брама», на головну">Брама</a>
+
+      <nav class="main-nav" aria-label="Основна навігація">
+        <a href="#rooms">Номери</a>
+        <a href="#packages">Пакети</a>
+        <a href="#cabinet">Мій кабінет</a>
+      </nav>
+
+      <label class="guest-switch">
+        <span class="guest-switch__label">Ви увійшли як</span>
+        <select id="current-user" aria-label="Обрати гостя">
+          <option value="">Завантаження…</option>
+        </select>
+      </label>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Меню</button>
+    </div>
+    <nav class="mobile-nav container" id="mobile-nav" hidden aria-label="Мобільна навігація">
+      <a href="#rooms">Номери</a>
+      <a href="#packages">Пакети</a>
+      <a href="#cabinet">Мій кабінет</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div class="hero-text">
+          <h1 class="hero-title">Брама</h1>
+          <p class="hero-lead">
+            Готель у старому Львові, за п'ять хвилин пішки від площі Ринок.
+            Сім номерів — від затишного економу до люксу з джакузі.
+          </p>
+
+          <form class="search" id="search-form" aria-label="Пошук вільних номерів">
+            <label class="field">
+              <span>Заїзд</span>
+              <input type="date" name="check_in" required>
+            </label>
+            <label class="field">
+              <span>Виїзд</span>
+              <input type="date" name="check_out" required>
+            </label>
+            <label class="field field--narrow">
+              <span>Гостей</span>
+              <select name="guests">
+                <option>1</option>
+                <option selected>2</option>
+                <option>3</option>
+                <option>4</option>
+              </select>
+            </label>
+            <button class="btn btn--primary" type="submit">Показати номери</button>
+          </form>
+          <p class="search-hint" id="search-hint">Заселення з 14:00, виселення до 12:00.</p>
+        </div>
+
+        <div class="hero-gate" aria-hidden="true">
+          <div class="gate-arch" id="hero-photo"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="rooms" aria-labelledby="rooms-title">
+      <div class="container">
+        <h2 class="section-title" id="rooms-title">Номери</h2>
+        <p class="section-lead">Каталог номерів з’явиться тут.</p>
+      </div>
+    </section>
+
+    <section class="section section--tinted" id="packages" aria-labelledby="packages-title">
+      <div class="container">
+        <h2 class="section-title" id="packages-title">Пакети проживання</h2>
+        <p class="section-lead">Готові набори послуг з’являться тут.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cabinet" aria-labelledby="cabinet-title">
+      <div class="container">
+        <h2 class="section-title" id="cabinet-title">Мій кабінет</h2>
+        <p class="section-lead">Історія бронювань і бонусний рахунок з’являться тут.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Готель «Брама», вул. Друкарська, Львів</p>
+      <p><a href="/docs">REST API (Swagger)</a></p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
