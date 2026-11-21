@@ -4,7 +4,8 @@ Endpoints for Hotel Rooms catalog and filtering.
 
 import os
 import sys
-from typing import List, Optional
+from datetime import date
+from typing import Annotated, List, Optional
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "libs")))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
@@ -12,11 +13,12 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from fastapi import APIRouter, HTTPException, Query
 
 from app.api.v1.schemas import RoomResponse
-from app.domain.models.enums import Amenity, RoomType
-from app.repositories import RoomRepository
+from app.domain.models.enums import Amenity, RoomStatus, RoomType
+from app.repositories import BookingRepository, RoomRepository
 
 router = APIRouter(prefix="/rooms", tags=["Rooms Catalog"])
 room_repo = RoomRepository()
+booking_repo = BookingRepository()
 
 
 def _entity_to_response(r) -> RoomResponse:
@@ -39,18 +41,41 @@ def get_rooms(
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
     capacity: Optional[int] = None,
-    amenity: Optional[Amenity] = None,
+    amenity: Annotated[
+        Optional[List[Amenity]], Query(description="Можна кілька: ?amenity=wi_fi&amenity=balcony")
+    ] = None,
     only_available: bool = False,
+    check_in: Annotated[Optional[date], Query(description="Лише номери, вільні з цієї дати")] = None,
+    check_out: Annotated[Optional[date], Query(description="...і до цієї дати (разом з check_in)")] = None,
 ):
-    """Повертає перелік готельних номерів, що відповідають критеріям пошуку."""
+    """
+    Повертає перелік номерів, що відповідають критеріям пошуку.
+    З датами check_in / check_out повертаються лише номери без бронювань на ці дати
+    (номери на обслуговуванні не показуються).
+    """
+    if (check_in is None) != (check_out is None):
+        raise HTTPException(status_code=400, detail="Вкажіть обидві дати: check_in і check_out.")
+    if check_in and check_out <= check_in:
+        raise HTTPException(status_code=400, detail="Дата виїзду повинна бути пізнішою за дату заїзду.")
+
     rooms = room_repo.get_all(
         room_type=room_type,
         min_price=min_price,
         max_price=max_price,
         min_capacity=capacity,
-        amenity=amenity,
         only_available=only_available,
     )
+
+    if amenity:
+        wanted = amenity if isinstance(amenity, list) else [amenity]
+        rooms = [r for r in rooms if all(r.has_amenity(a) for a in wanted)]
+
+    if check_in:
+        rooms = [
+            r for r in rooms
+            if r.status != RoomStatus.MAINTENANCE
+            and booking_repo.is_room_available(r.id, check_in, check_out)
+        ]
     return [_entity_to_response(r) for r in rooms]
 
 

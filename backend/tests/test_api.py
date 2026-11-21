@@ -50,7 +50,7 @@ from app.api.v1.users import get_users
 from app.database.connection import db_manager
 from app.database.seed import seed_database
 from app.domain.factories.room_factory import DeluxeRoom, StandardRoom
-from app.domain.models.enums import BookingStatus, RoomType
+from app.domain.models.enums import Amenity, BookingStatus, RoomType
 from app.repositories import RoomRepository, UserRepository
 
 
@@ -291,6 +291,32 @@ class TestHotelAPI(unittest.TestCase):
             package_code="vip",
         ))
         self.assertEqual(len(booking.services), 4)
+
+    # ------------------------------------------------------ пошук за датами ---
+
+    def test_rooms_filtered_by_dates(self):
+        sample = self.booking_repo_dates()
+        busy = get_rooms(check_in=sample.check_in_date, check_out=sample.check_out_date)
+        self.assertNotIn(sample.room.id, [r.id for r in busy])
+        later = get_rooms(check_in=date.today() + timedelta(days=200), check_out=date.today() + timedelta(days=202))
+        self.assertIn(sample.room.id, [r.id for r in later])
+
+    def test_rooms_dates_validation(self):
+        with self.assertRaises(HTTPException) as ctx:
+            get_rooms(check_in=date.today() + timedelta(days=3))
+        self.assertEqual(ctx.exception.status_code, 400)
+        with self.assertRaises(HTTPException):
+            get_rooms(check_in=date.today() + timedelta(days=3), check_out=date.today() + timedelta(days=2))
+
+    def test_rooms_filtered_by_several_amenities(self):
+        rooms = get_rooms(amenity=[Amenity.JACUZZI, Amenity.WIFI])
+        self.assertTrue(rooms)
+        self.assertTrue(all("jacuzzi" in r.amenities and "wi_fi" in r.amenities for r in rooms))
+
+    def booking_repo_dates(self):
+        """Підтверджене бронювання з seed (номер 201, сьогодні +2…+5)."""
+        from app.repositories import BookingRepository
+        return BookingRepository().get_by_id("bk-sample-01")
 
 
 if __name__ == "__main__":
