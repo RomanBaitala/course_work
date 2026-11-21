@@ -476,6 +476,91 @@ input, select {
   font-size: var(--step--1);
 }
 
+/* ---------------------------------------------------------------- кабінет */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.cabinet {
+  display: grid;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+
+.cabinet__side { display: grid; gap: 2rem; }
+
+/* Картка лояльності — як іменна латунна табличка на зеленому сукні */
+.loyalty {
+  padding: 1.5rem;
+  border-radius: 14px;
+  background: var(--green);
+  color: var(--stone);
+  border: 1px solid var(--brass);
+  box-shadow: inset 0 0 0 6px var(--green), inset 0 0 0 7px rgb(168 121 46 / 0.6);
+}
+.loyalty p { margin: 0; }
+.loyalty__name { font: var(--step-1) / 1.3 var(--font-display); color: var(--paper); }
+.loyalty__tier { color: var(--brass-soft); font-size: var(--step--1); }
+.loyalty .loyalty__points { margin: 1.25rem 0 1rem; }
+.loyalty__points strong {
+  display: block;
+  font: var(--step-4) / 1 var(--font-display);
+  color: var(--brass-soft);
+}
+.loyalty__facts { display: grid; gap: 0.35rem; margin: 0 0 1rem; font-size: var(--step--1); }
+.loyalty__facts div { display: flex; justify-content: space-between; gap: 1rem; }
+.loyalty__facts dd { margin: 0; color: var(--paper); font-weight: 600; }
+.loyalty__progress { font-size: var(--step--1); color: var(--stone); opacity: 0.85; }
+
+.notes__list { display: grid; gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
+.notes__list li { padding-left: 0.85rem; border-left: 2px solid var(--line); }
+.note__subject { margin: 0 0 0.15rem; font-weight: 600; font-size: var(--step--1); }
+
+.segmented--row { grid-template-columns: repeat(4, auto); justify-content: start; margin-bottom: 1.25rem; }
+.segmented--row button { padding-inline: 0.9rem; }
+.segmented--row span { color: inherit; opacity: 0.7; margin-left: 0.2rem; }
+
+.history__list { display: grid; gap: 0.75rem; }
+
+.stay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1.5rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.stay__dates { margin: 0; font-size: var(--step--1); color: var(--muted); }
+.stay__room { margin: 0.15rem 0 0.25rem; font: var(--step-1) / 1.3 var(--font-display); color: var(--green); }
+.stay__side { display: grid; justify-items: end; gap: 0.25rem; text-align: right; }
+.stay__price { margin: 0; font-weight: 600; }
+.stay__actions,
+.extend-form { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+.extend-form { padding-top: 0.75rem; border-top: 1px solid var(--line); }
+
+/* Статус — текстом і кольором, не лише кольором */
+.status {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: var(--step--1);
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+.status--created { color: #8a5f1c; background: var(--brass-soft); }
+.status--confirmed { color: var(--ok); background: #e3efe8; }
+.status--checked_in { color: #24507a; background: #e2ebf4; }
+.status--checked_out { color: var(--muted); background: var(--stone); }
+.status--cancelled { color: var(--danger); background: #f6e9e6; }
+
 /* ----------------------------------------------------------------- підвал */
 
 .site-footer {
@@ -538,6 +623,16 @@ input, select {
     align-items: flex-start;
     text-align: left;
   }
+
+  .cabinet { grid-template-columns: 1fr; }
+  /* на телефоні: картка лояльності → історія → сповіщення */
+  .cabinet__side { display: contents; }
+  .loyalty { order: 1; }
+  .history { order: 2; }
+  .notes { order: 3; }
+  .segmented--row { grid-template-columns: repeat(2, 1fr); }
+  .stay { grid-template-columns: 1fr; }
+  .stay__side { justify-items: start; text-align: left; }
 
   .booking { padding: 1.25rem; }
   .booking__dates { grid-template-columns: 1fr; }

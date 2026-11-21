@@ -5,6 +5,7 @@
 
 import { api } from "./api.js";
 import { initBooking } from "./booking.js";
+import { initCabinet } from "./cabinet.js";
 import { initCatalog } from "./catalog.js";
 import { state } from "./state.js";
 import { addDays, escapeHtml, isoDate, toast } from "./ui.js";
@@ -105,4 +106,6 @@ initSearchForm();
 initHeroPhoto();
 initCatalog();
 initBooking();
+initCabinet();
 await initUserSwitch();
+document.dispatchEvent(new CustomEvent("user:ready", { detail: state.user }));

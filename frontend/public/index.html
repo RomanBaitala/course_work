@@ -120,7 +120,29 @@
     <section class="section" id="cabinet" aria-labelledby="cabinet-title">
       <div class="container">
         <h2 class="section-title" id="cabinet-title">Мій кабінет</h2>
-        <p class="section-lead">Історія бронювань і бонусний рахунок з’являться тут.</p>
+        <p class="section-lead">Бронювання, бонуси та сповіщення гостя, обраного в шапці сайту.</p>
+
+        <div class="cabinet">
+          <div class="cabinet__side">
+            <section class="loyalty" id="loyalty-card" aria-label="Програма лояльності"></section>
+
+            <section class="notes" aria-labelledby="notes-title">
+              <h3 class="filter-title" id="notes-title">Сповіщення</h3>
+              <ul class="notes__list" id="notifications-list"></ul>
+            </section>
+          </div>
+
+          <section class="history" aria-labelledby="history-title">
+            <h3 class="visually-hidden" id="history-title">Історія бронювань</h3>
+            <div class="segmented segmented--row" id="history-tabs" role="group" aria-label="Фільтр бронювань">
+              <button type="button" data-filter="active" aria-pressed="true">Активні <span></span></button>
+              <button type="button" data-filter="done" aria-pressed="false">Завершені <span></span></button>
+              <button type="button" data-filter="cancelled" aria-pressed="false">Скасовані <span></span></button>
+              <button type="button" data-filter="all" aria-pressed="false">Усі <span></span></button>
+            </div>
+            <div class="history__list" id="history-list"></div>
+          </section>
+        </div>
       </div>
     </section>
   </main>
