@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Бронювання — адміністрування готелю «Брама»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body class="admin" data-page="bookings">
+  <a class="skip-link" href="#main">Перейти до змісту</a>
+
+  <aside class="admin-nav">
+    <a class="admin-nav__logo" href="./">Брама</a>
+    <p class="admin-nav__role">Адміністрування</p>
+    <nav aria-label="Розділи адміністрування">
+      <a href="./" data-nav="bookings">Бронювання</a>
+      <a href="rooms.html" data-nav="rooms">Номери і послуги</a>
+      <a href="analytics.html" data-nav="analytics">Аналітика</a>
+    </nav>
+    <a class="admin-nav__site" href="../">Сайт готелю</a>
+  </aside>
+
+  <main class="admin-main" id="main">
+    <header class="admin-head">
+      <h1 class="admin-title">Бронювання</h1>
+      <p class="muted" id="today-label"></p>
+    </header>
+
+    <section class="today" aria-label="Сьогодні">
+      <button type="button" class="today__item" data-quick="created">
+        <strong id="kpi-created">–</strong><span>чекають підтвердження</span>
+      </button>
+      <button type="button" class="today__item" data-quick="arrivals">
+        <strong id="kpi-arrivals">–</strong><span>заїздів сьогодні</span>
+      </button>
+      <button type="button" class="today__item" data-quick="departures">
+        <strong id="kpi-departures">–</strong><span>виїздів сьогодні</span>
+      </button>
+      <button type="button" class="today__item" data-quick="checked_in">
+        <strong id="kpi-inhouse">–</strong><span>гостей проживає</span>
+      </button>
+    </section>
+
+    <div class="toolbar">
+      <div class="segmented segmented--row" id="status-tabs" role="group" aria-label="Статус бронювання">
+        <button type="button" data-status="active" aria-pressed="true">Активні</button>
+        <button type="button" data-status="created" aria-pressed="false">Очікують</button>
+        <button type="button" data-status="confirmed" aria-pressed="false">Підтверджені</button>
+        <button type="button" data-status="checked_in" aria-pressed="false">Проживають</button>
+        <button type="button" data-status="checked_out" aria-pressed="false">Завершені</button>
+        <button type="button" data-status="cancelled" aria-pressed="false">Скасовані</button>
+        <button type="button" data-status="all" aria-pressed="false">Усі</button>
+      </div>
+      <label class="toolbar__search">
+        <span class="visually-hidden">Пошук за гостем або номером</span>
+        <input type="search" id="search" placeholder="Гість, email або номер кімнати">
+      </label>
+    </div>
+
+    <p class="muted" id="result-count" aria-live="polite"></p>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Гість</th>
+            <th scope="col">Номер</th>
+            <th scope="col">Проживання</th>
+            <th scope="col" class="num">Сума</th>
+            <th scope="col">Статус</th>
+            <th scope="col"><span class="visually-hidden">Дії</span></th>
+          </tr>
+        </thead>
+        <tbody id="bookings-body"></tbody>
+      </table>
+    </div>
+    <button class="btn" type="button" id="show-more" hidden>Показати ще</button>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="../js/admin/nav.js"></script>
+  <script type="module" src="../js/admin/bookings.js"></script>
+</body>
+</html>

@@ -178,6 +178,7 @@ input, select {
 .btn--danger:hover { background: #f6e9e6; color: var(--danger); }
 
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn[hidden] { display: none; }
 
 /* ------------------------------------------------------------------ герой */
 
@@ -614,6 +615,7 @@ input, select {
   flex-wrap: wrap;
 }
 .footer-row p { margin: 0; }
+.footer-links { display: flex; gap: 1.25rem; }
 
 /* ---------------------------------------------------------------- тости */
 
