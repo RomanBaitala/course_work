@@ -61,6 +61,8 @@ class AuthService:
         # Однакова відповідь для невідомої пошти й неправильного пароля — не підказуємо, які акаунти існують
         if not user or not verify_password(password, self.users.get_password_hash(user.id)):
             raise InvalidCredentialsError("Неправильна пошта або пароль.")
+        # Прострочені сесії інакше лишалися б у БД назавжди (видаляється лише та, з якою прийшли)
+        self.sessions.delete_expired()
         return AuthResult(user, self.sessions.create(user.id))
 
     def logout(self, token: str) -> None:

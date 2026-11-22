@@ -39,6 +39,11 @@ class SessionRepository:
                 return None
             return row["user_id"]
 
+    def delete_expired(self) -> int:
+        """Прибирає з БД усі прострочені сесії; повертає, скільки видалено."""
+        with self.manager.connection() as conn:
+            return conn.execute("DELETE FROM sessions WHERE expires_at <= ?", (datetime.now().isoformat(),)).rowcount
+
     def delete(self, token: str) -> bool:
         with self.manager.connection() as conn:
             return conn.execute("DELETE FROM sessions WHERE token = ?", (token,)).rowcount > 0

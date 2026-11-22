@@ -90,6 +90,15 @@ class TestAuthService(unittest.TestCase):
         self.assertIsNone(self.auth.authenticate(token))
         self.assertIsNone(self.auth.authenticate(None))
 
+    def test_login_removes_expired_sessions(self):
+        user = self.auth.register("Гість", "old@test.ua", "password1").user
+        old = self.sessions.create(user.id, ttl=timedelta(seconds=-1))
+        fresh = self.auth.login("old@test.ua", "password1").token
+        with self.sessions.manager.connection() as conn:
+            tokens = {row["token"] for row in conn.execute("SELECT token FROM sessions")}
+        self.assertNotIn(old, tokens)
+        self.assertIn(fresh, tokens)
+
     def test_admin_can_login_with_password_set_by_seed(self):
         admin = self.users.save(User(full_name="Адмін", email="admin@test.ua", role=UserRole.ADMIN))
         self.auth.set_password(admin.id, "admin12345")

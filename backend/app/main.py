@@ -53,10 +53,22 @@ app.include_router(users_router, prefix=api_prefix)
 app.include_router(admin_router, prefix=api_prefix)
 
 
+class FrontendFiles(StaticFiles):
+    """
+    Статика без «застарілого» кешу: браузер щоразу перевіряє, чи змінився файл
+    (сервер відповідає 304, якщо ні), тож після оновлення CSS/JS не треба чистити кеш.
+    """
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 # Веб-інтерфейс роздає той самий сервер, тож фронтенд і API на одному origin
 FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "public"))
 if os.path.isdir(FRONTEND_DIR):
-    app.mount("/app", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+    app.mount("/app", FrontendFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 
 
 @app.get("/", include_in_schema=False)
