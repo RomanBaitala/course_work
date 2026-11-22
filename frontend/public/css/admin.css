@@ -79,8 +79,6 @@
 .toolbar .segmented--row { margin: 0; grid-template-columns: repeat(7, auto); }
 .toolbar__search input { width: 18rem; }
 
-.btn--small { min-height: 2.1rem; padding: 0.25rem 0.75rem; font-size: var(--step--1); }
-
 .table-wrap {
   margin: 0.75rem 0 1rem;
   overflow-x: auto;
@@ -221,6 +219,47 @@
 
 .row-muted td { color: var(--muted); }
 
+/* ------------------------------------------------- вхід і користувач адмінки */
+
+.admin-nav__user {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--green-soft);
+  font-size: var(--step--1);
+  color: var(--paper);
+}
+.admin-nav__logout {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brass-soft);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.admin-nav__user + .admin-nav__site { margin-top: 0.5rem; }
+
+.admin-login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+  background: var(--green);
+}
+.admin-login__card {
+  width: min(100%, 24rem);
+  padding: 2rem;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.admin-login__logo { margin: 0; font: var(--step-2) / 1 var(--font-display); color: var(--brass); }
+.admin-login__title { margin: 0.25rem 0 0; font: var(--step-3) / 1.15 var(--font-display); color: var(--green); }
+.admin-login .auth__form { margin: 1.5rem 0 1rem; }
+.admin-login .muted { margin-top: 0.5rem; }
+
 @media (max-width: 960px) {
   .admin { grid-template-columns: 1fr; }
   .admin-nav {
@@ -235,6 +274,8 @@
   .admin-nav__role { display: none; }
   .admin-nav nav { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .admin-nav__site { margin: 0 0 0 auto; }
+  .admin-nav__user { margin: 0 0 0 auto; padding: 0; border: 0; display: flex; align-items: center; gap: 0.75rem; }
+  .admin-nav__user + .admin-nav__site { margin: 0; }
   .admin-main { padding: 1.5rem 1.25rem 2.5rem; }
   .today { grid-template-columns: repeat(2, 1fr); }
   .admin-head { flex-direction: column; gap: 0.25rem; }

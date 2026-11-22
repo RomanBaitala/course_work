@@ -5,6 +5,7 @@
  */
 
 import { api } from "../api.js";
+import { adminReady } from "./nav.js";
 import { AMENITY_LABELS, ROOM_TYPE_LABELS, escapeHtml, formatMoney, toast } from "../ui.js";
 
 const STATUS_LABELS = {
@@ -202,5 +203,7 @@ servicesBody.addEventListener("click", async (e) => {
   }
 });
 
-loadRooms();
-loadServices();
+adminReady.then(() => {
+  loadRooms();
+  loadServices();
+});

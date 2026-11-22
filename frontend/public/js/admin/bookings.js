@@ -5,6 +5,7 @@
  */
 
 import { api } from "../api.js";
+import { adminReady } from "./nav.js";
 import {
   ROOM_TYPE_LABELS, escapeHtml, formatDate, formatMoney, formatNumber, isoDate, plural, toast,
 } from "../ui.js";
@@ -188,4 +189,4 @@ async function onAction(e) {
   }
 }
 
-load();
+adminReady.then(load);

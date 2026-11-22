@@ -5,6 +5,7 @@
  */
 
 import { api } from "../api.js";
+import { adminReady } from "./nav.js";
 import { ROOM_TYPE_LABELS, escapeHtml, formatDate, formatMoney, formatNumber } from "../ui.js";
 import { barList, columnChart } from "./charts.js";
 
@@ -150,4 +151,4 @@ function renderClients(c) {
 }
 
 setMonths(6);
-load();
+adminReady.then(load);
