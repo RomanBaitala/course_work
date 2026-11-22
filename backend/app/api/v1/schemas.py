@@ -87,7 +87,8 @@ class ServiceUpdateRequest(BaseModel):
 # --- Booking Schemas ---
 
 class CreateBookingRequest(BaseModel):
-    guest_id: str = Field(..., description="ID користувача, який здійснює бронювання")
+    """Гість визначається за токеном сесії, тому guest_id у запиті не передається."""
+
     room_id: str = Field(..., description="ID номера готелю")
     check_in_date: date = Field(..., description="Дата заїзду (YYYY-MM-DD)")
     check_out_date: date = Field(..., description="Дата виїзду (YYYY-MM-DD)")

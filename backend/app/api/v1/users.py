@@ -4,12 +4,15 @@ Endpoints for User Accounts and Profiles.
 
 import os
 import sys
-from typing import List
+from typing import Annotated, List
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "libs")))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+
+from app.api.deps import current_user, require_admin
+from app.domain.models.entities import User
 
 from app.api.v1.schemas import LoyaltyResponse, NotificationResponse, UserResponse
 from app.domain.events.listeners import LoyaltyBonusListener
@@ -40,21 +43,38 @@ def _user_to_response(u) -> UserResponse:
     )
 
 
-@router.get("", response_model=List[UserResponse], summary="Отримати список користувачів")
+CurrentUser = Annotated[User, Depends(current_user)]
+
+
+@router.get("", response_model=List[UserResponse], summary="Список користувачів (лише адміністратор)",
+            dependencies=[Depends(require_admin)])
 def get_users():
     return [_user_to_response(u) for u in user_repo.get_all()]
 
 
-@router.get("/{user_id}", response_model=UserResponse, summary="Отримати профіль користувача")
+@router.get("/me", response_model=UserResponse, summary="Мій профіль")
+def get_my_profile(user: CurrentUser):
+    # свіжі дані з БД: бонуси могли змінитися після бронювання чи виселення
+    return _user_to_response(_get_user_or_404(user.id))
+
+
+@router.get("/me/loyalty", response_model=LoyaltyResponse, summary="Моя програма лояльності")
+def get_my_loyalty(user: CurrentUser):
+    return get_user_loyalty(user.id)
+
+
+@router.get("/me/notifications", response_model=List[NotificationResponse], summary="Мої сповіщення")
+def get_my_notifications(user: CurrentUser):
+    return get_user_notifications(user.id)
+
+
+@router.get("/{user_id}", response_model=UserResponse, summary="Профіль користувача (лише адміністратор)",
+            dependencies=[Depends(require_admin)])
 def get_user_by_id(user_id: str):
-    user = user_repo.get_by_id(user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail=f"Користувача '{user_id}' не знайдено.")
-    return _user_to_response(user)
+    return _user_to_response(_get_user_or_404(user_id))
 
 
-@router.get("/{user_id}/loyalty", response_model=LoyaltyResponse, summary="Програма лояльності гостя")
-def get_user_loyalty(user_id: str):
+def get_user_loyalty(user_id: str) -> LoyaltyResponse:
     """Рівень картки, знижка, кешбек і скільки завершених проживань лишилось до наступного рівня."""
     user = _get_user_or_404(user_id)
     stays = booking_repo.count_completed_by_guest(user.id)
@@ -75,8 +95,7 @@ def get_user_loyalty(user_id: str):
     )
 
 
-@router.get("/{user_id}/notifications", response_model=List[NotificationResponse], summary="Сповіщення гостя")
-def get_user_notifications(user_id: str):
+def get_user_notifications(user_id: str) -> List[NotificationResponse]:
     """
     Листи та SMS, «надіслані» гостю слухачем подій NotificationListener (Observer).
     Сповіщення зберігаються в пам'яті сервера, тож після перезапуску список порожній.

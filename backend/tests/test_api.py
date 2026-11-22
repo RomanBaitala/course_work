@@ -35,11 +35,18 @@ from app.api.v1.admin import (
     update_room,
     update_service,
 )
-from app.api.v1.bookings import cancel_booking, create_booking, extend_booking, get_my_bookings, quote_booking
+from app.api.v1.bookings import (
+    cancel_booking,
+    create_booking,
+    extend_booking,
+    get_booking,
+    get_my_bookings,
+    quote_booking,
+)
 from app.api.deps import current_user, require_admin
 from app.api.v1.auth import login, logout, me, register
 from app.api.v1.packages import get_packages
-from app.api.v1.users import get_user_loyalty, get_user_notifications
+from app.api.v1.users import get_my_loyalty, get_my_profile, get_user_loyalty, get_user_notifications
 from app.api.v1.rooms import get_room_by_id, get_rooms
 from app.api.v1.schemas import (
     LoginRequest,
@@ -83,6 +90,9 @@ class TestHotelAPI(unittest.TestCase):
         self.user_repo = UserRepository()
         self.users = get_users()
         self.rooms = get_rooms()
+        self.ivan = self.user_repo.get_by_id("usr-client-01")
+        self.olena = self.user_repo.get_by_id("usr-client-02")
+        self.admin = self.user_repo.get_by_id("usr-admin-01")
 
     def test_get_rooms_returns_catalog(self):
         rooms = get_rooms()
@@ -125,7 +135,6 @@ class TestHotelAPI(unittest.TestCase):
 
         services = get_services()
         req = CreateBookingRequest(
-            guest_id=client.id,
             room_id=free_room.id,
             check_in_date=future_in,
             check_out_date=future_out,
@@ -133,7 +142,7 @@ class TestHotelAPI(unittest.TestCase):
             use_bonus_points=0.0,
         )
 
-        res = create_booking(req)
+        res = create_booking(req, self.ivan)
         self.assertEqual(res.room.room_number, "102")
         self.assertEqual(res.nights_count, 3)
         self.assertEqual(res.status, "created")
@@ -146,7 +155,6 @@ class TestHotelAPI(unittest.TestCase):
         today = date.today()
 
         req = CreateBookingRequest(
-            guest_id=client.id,
             room_id=room_201.id,
             check_in_date=today + timedelta(days=3),
             check_out_date=today + timedelta(days=4),
@@ -155,7 +163,7 @@ class TestHotelAPI(unittest.TestCase):
 
         # Очікуємо конфлікт 409
         with self.assertRaises(HTTPException) as ctx:
-            create_booking(req)
+            create_booking(req, self.ivan)
         self.assertEqual(ctx.exception.status_code, 409)
 
     def test_admin_financial_report(self):
@@ -184,26 +192,24 @@ class TestHotelAPI(unittest.TestCase):
         today = date.today()
 
         req = CreateBookingRequest(
-            guest_id=client.id,
             room_id=room.id,
             check_in_date=today + timedelta(days=60),
             check_out_date=today + timedelta(days=62),
         )
-        booking = create_booking(req)
+        booking = create_booking(req, self.ivan)
 
-        cancel_res = cancel_booking(booking.id)
+        cancel_res = cancel_booking(booking.id, self.ivan)
         self.assertEqual(cancel_res["status"], "cancelled")
 
     def test_quote_returns_receipt(self):
         services = get_services()
         req = CreateBookingRequest(
-            guest_id=self.users[0].id,
             room_id=self.room_repo.get_by_number("102").id,
             check_in_date=date.today() + timedelta(days=40),
             check_out_date=date.today() + timedelta(days=43),
             service_ids=[services[0].id],
         )
-        quote = quote_booking(req)
+        quote = quote_booking(req, self.ivan)
         self.assertEqual(quote.nights, 3)
         self.assertEqual(len(quote.receipt), 2)
         self.assertGreater(quote.total, 0)
@@ -212,27 +218,25 @@ class TestHotelAPI(unittest.TestCase):
     def test_new_booking_exposes_allowed_actions_and_can_be_extended(self):
         today = date.today()
         req = CreateBookingRequest(
-            guest_id=self.users[0].id,
             room_id=self.room_repo.get_by_number("101").id,
             check_in_date=today + timedelta(days=70),
             check_out_date=today + timedelta(days=72),
         )
-        booking = create_booking(req)
+        booking = create_booking(req, self.ivan)
         self.assertIn("confirm", booking.allowed_actions)
 
-        extended = extend_booking(booking.id, ExtendBookingRequest(new_check_out_date=today + timedelta(days=74)))
+        extended = extend_booking(booking.id, ExtendBookingRequest(new_check_out_date=today + timedelta(days=74)), self.ivan)
         self.assertEqual(extended.nights_count, 4)
         self.assertGreater(extended.total_price, booking.total_price)
 
     def test_admin_cannot_check_in_cancelled_booking(self):
         today = date.today()
         booking = create_booking(CreateBookingRequest(
-            guest_id=self.users[0].id,
             room_id=self.room_repo.get_by_number("101").id,
             check_in_date=today + timedelta(days=80),
             check_out_date=today + timedelta(days=81),
-        ))
-        cancel_booking(booking.id)
+        ), self.ivan)
+        cancel_booking(booking.id, self.ivan)
         with self.assertRaises(HTTPException) as ctx:
             update_booking_status(booking.id, UpdateBookingStatusRequest(status="checked_in"))
         self.assertEqual(ctx.exception.status_code, 409)
@@ -289,12 +293,11 @@ class TestHotelAPI(unittest.TestCase):
     def test_book_deluxe_by_vip_package(self):
         today = date.today()
         booking = create_booking(CreateBookingRequest(
-            guest_id=self.users[0].id,
             room_id=self.room_repo.get_by_number("302").id,
             check_in_date=today + timedelta(days=90),
             check_out_date=today + timedelta(days=93),
             package_code="vip",
-        ))
+        ), self.ivan)
         self.assertEqual(len(booking.services), 4)
 
     # ------------------------------------------------------ пошук за датами ---
@@ -336,11 +339,10 @@ class TestHotelAPI(unittest.TestCase):
     def test_user_receives_notification_after_booking(self):
         today = date.today()
         create_booking(CreateBookingRequest(
-            guest_id="usr-client-02",
             room_id=self.room_repo.get_by_number("101").id,
             check_in_date=today + timedelta(days=100),
             check_out_date=today + timedelta(days=101),
-        ))
+        ), self.olena)
         subjects = [n.subject for n in get_user_notifications("usr-client-02")]
         self.assertIn("Бронювання прийнято", subjects)
 
@@ -377,6 +379,39 @@ class TestHotelAPI(unittest.TestCase):
         with self.assertRaises(HTTPException) as ctx:
             require_admin(current_user(client.token))
         self.assertEqual(ctx.exception.status_code, 403)
+
+    # ------------------------------------------------------- доступ до даних ---
+
+    def _book_for(self, user, days):
+        today = date.today()
+        return create_booking(CreateBookingRequest(
+            room_id=self.room_repo.get_by_number("101").id,
+            check_in_date=today + timedelta(days=days),
+            check_out_date=today + timedelta(days=days + 1),
+        ), user)
+
+    def test_booking_is_created_for_logged_in_user(self):
+        booking = self._book_for(self.olena, 110)
+        self.assertEqual(booking.guest.id, "usr-client-02")
+        self.assertIn(booking.id, [b.id for b in get_my_bookings(self.olena)])
+        self.assertNotIn(booking.id, [b.id for b in get_my_bookings(self.ivan)])
+
+    def test_client_cannot_see_or_cancel_foreign_booking(self):
+        booking = self._book_for(self.olena, 120)
+        with self.assertRaises(HTTPException) as ctx:
+            get_booking(booking.id, self.ivan)
+        self.assertEqual(ctx.exception.status_code, 403)
+        with self.assertRaises(HTTPException) as ctx:
+            cancel_booking(booking.id, self.ivan)
+        self.assertEqual(ctx.exception.status_code, 403)
+
+    def test_admin_can_cancel_any_booking(self):
+        booking = self._book_for(self.olena, 130)
+        self.assertEqual(cancel_booking(booking.id, self.admin)["status"], "cancelled")
+
+    def test_my_profile_endpoints(self):
+        self.assertEqual(get_my_profile(self.ivan).id, "usr-client-01")
+        self.assertEqual(get_my_loyalty(self.ivan).loyalty_tier, "gold")
 
 
 if __name__ == "__main__":

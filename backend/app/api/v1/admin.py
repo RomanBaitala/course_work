@@ -10,7 +10,9 @@ from typing import List, Optional
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "libs")))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from app.api.deps import require_admin
 
 from app.api.v1.bookings import _booking_to_response, http_error
 from app.api.v1.rooms import _entity_to_response as _room_to_response
@@ -32,7 +34,8 @@ from app.repositories import BookingRepository, RoomRepository, ServiceRepositor
 from app.services.booking_service import BookingError, get_booking_service
 from app.services.report_service import ReportService
 
-router = APIRouter(prefix="/admin", tags=["Admin & Analytics"])
+# Усі маршрути адмінки доступні лише адміністратору (перевірка на рівні роутера)
+router = APIRouter(prefix="/admin", tags=["Admin & Analytics"], dependencies=[Depends(require_admin)])
 booking_repo = BookingRepository()
 room_repo = RoomRepository()
 service_repo = ServiceRepository()

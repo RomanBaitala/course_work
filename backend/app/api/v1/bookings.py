@@ -6,12 +6,14 @@ Endpoints for Hotel Bookings creation, history, and status updates.
 
 import os
 import sys
-from typing import List, Optional
+from typing import Annotated, List
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "libs")))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.api.deps import current_user, ensure_owner_or_admin
 
 from app.api.v1.rooms import _entity_to_response as _room_to_response
 from app.api.v1.schemas import (
@@ -23,9 +25,13 @@ from app.api.v1.schemas import (
     ServiceResponse,
 )
 from app.api.v1.users import _user_to_response
+from app.domain.models.entities import User
+from app.domain.models.enums import UserRole
 from app.services.booking_service import BookingError, BookingService, get_booking_service
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
+
+CurrentUser = Annotated[User, Depends(current_user)]
 
 
 def http_error(e: BookingError) -> HTTPException:
@@ -61,11 +67,11 @@ def _booking_to_response(b) -> BookingResponse:
 
 
 @router.post("/quote", response_model=QuoteResponse, summary="Розрахувати вартість без бронювання")
-def quote_booking(req: CreateBookingRequest):
+def quote_booking(req: CreateBookingRequest, user: CurrentUser):
     """Попередній розрахунок для калькулятора у формі бронювання: чек, тариф, бонуси."""
     try:
         q = get_booking_service().quote(
-            req.guest_id, req.room_id, req.check_in_date, req.check_out_date,
+            user.id, req.room_id, req.check_in_date, req.check_out_date,
             req.service_ids, req.use_bonus_points, req.package_code,
         )
     except BookingError as e:
@@ -83,7 +89,7 @@ def quote_booking(req: CreateBookingRequest):
 
 
 @router.post("", response_model=BookingResponse, status_code=status.HTTP_201_CREATED, summary="Створити нове бронювання")
-def create_booking(req: CreateBookingRequest):
+def create_booking(req: CreateBookingRequest, user: CurrentUser):
     """
     Створює бронювання: перевірка доступності номера, розрахунок вартості
     (послуги + тариф, який обирає сервер), списання бонусів, сповіщення гостю.
@@ -91,7 +97,7 @@ def create_booking(req: CreateBookingRequest):
     """
     try:
         booking = get_booking_service().create_booking(
-            req.guest_id,
+            user.id,
             req.room_id,
             req.check_in_date,
             req.check_out_date,
@@ -104,25 +110,32 @@ def create_booking(req: CreateBookingRequest):
     return _booking_to_response(booking)
 
 
-@router.get("/{booking_id}", response_model=BookingResponse, summary="Деталі бронювання за ID")
-def get_booking(booking_id: str):
-    try:
-        return _booking_to_response(get_booking_service().get_booking(booking_id))
-    except BookingError as e:
-        raise http_error(e)
-
-
-@router.get("/my/{guest_id}", response_model=List[BookingResponse], summary="Особистий кабінет: історія бронювань клієнта")
-def get_my_bookings(guest_id: str):
-    bookings = get_booking_service().bookings.get_by_guest_id(guest_id)
+@router.get("/my", response_model=List[BookingResponse], summary="Мої бронювання (особистий кабінет)")
+def get_my_bookings(user: CurrentUser):
+    bookings = get_booking_service().bookings.get_by_guest_id(user.id)
     return [_booking_to_response(b) for b in bookings]
 
 
-@router.patch("/{booking_id}/cancel", summary="Скасувати бронювання")
-def cancel_booking(booking_id: str, guest_id: Optional[str] = None):
-    """Скасування з поверненням списаних бонусів. З guest_id перевіряється, що бронювання належить гостю."""
+@router.get("/{booking_id}", response_model=BookingResponse, summary="Деталі бронювання за ID")
+def get_booking(booking_id: str, user: CurrentUser):
     try:
-        booking = get_booking_service().cancel_booking(booking_id, guest_id)
+        booking = get_booking_service().get_booking(booking_id)
+    except BookingError as e:
+        raise http_error(e)
+    ensure_owner_or_admin(user, booking.guest.id)
+    return _booking_to_response(booking)
+
+
+def _owner_filter(user: User):
+    """Адміністратор може змінювати будь-яке бронювання, клієнт — лише своє."""
+    return None if user.role == UserRole.ADMIN else user.id
+
+
+@router.patch("/{booking_id}/cancel", summary="Скасувати бронювання")
+def cancel_booking(booking_id: str, user: CurrentUser):
+    """Скасування з поверненням списаних бонусів. Клієнт може скасувати лише своє бронювання."""
+    try:
+        booking = get_booking_service().cancel_booking(booking_id, _owner_filter(user))
     except BookingError as e:
         raise http_error(e)
     return {
@@ -133,10 +146,10 @@ def cancel_booking(booking_id: str, guest_id: Optional[str] = None):
 
 
 @router.patch("/{booking_id}/extend", response_model=BookingResponse, summary="Продовжити проживання")
-def extend_booking(booking_id: str, req: ExtendBookingRequest, guest_id: Optional[str] = None):
+def extend_booking(booking_id: str, req: ExtendBookingRequest, user: CurrentUser):
     """Переносить дату виїзду на пізнішу, якщо номер вільний, і перераховує вартість."""
     try:
-        booking = get_booking_service().extend_booking(booking_id, req.new_check_out_date, guest_id)
+        booking = get_booking_service().extend_booking(booking_id, req.new_check_out_date, _owner_filter(user))
     except BookingError as e:
         raise http_error(e)
     return _booking_to_response(booking)
