@@ -22,31 +22,41 @@ from app.domain.models.enums import LoyaltyTier, RoomStatus
 
 @dataclass
 class Notification:
-    """Повідомлення, надіслане гостю (імітація email / SMS)."""
+    """Повідомлення гостю про подію бронювання (імітація листа та SMS)."""
 
-    recipient: str
-    channel: str
+    user_id: str
+    booking_id: Optional[str]
+    event_type: str
     subject: str
     message: str
+    channels: List[str] = field(default_factory=list)  # куди «надіслано»: email, sms
     sent_at: datetime = field(default_factory=datetime.now)
+    id: Optional[int] = None
+
+
+class NotificationStore(Protocol):
+    def add(self, notification: Notification) -> Notification: ...
 
 
 class NotificationListener(BookingEventListener):
     """
     Надсилає гостю повідомлення про зміну статусу бронювання.
-    У навчальному проєкті повідомлення не відправляються реально, а зберігаються в outbox та логуються.
+    У навчальному проєкті лист і SMS реально не відправляються: повідомлення
+    зберігається в БД (його видно в кабінеті гостя) і пишеться в лог.
+    outbox — повідомлення, надіслані цим екземпляром слухача (зручно для тестів).
     """
 
     TEMPLATES = {
-        BookingEventType.CREATED: ("Бронювання прийнято", "Номер {room}, {check_in} – {check_out}. До сплати {total} грн. Чекайте на підтвердження від готелю."),
+        BookingEventType.CREATED: ("Бронювання прийнято", "Номер {room}, {check_in} – {check_out}. До сплати {total}\u00a0грн. Чекайте на підтвердження від готелю."),
         BookingEventType.CONFIRMED: ("Бронювання підтверджено", "Номер {room} чекає на вас {check_in} з 14:00."),
         BookingEventType.CHECKED_IN: ("Ласкаво просимо!", "Ви заселилися в номер {room}. Виселення {check_out} до 12:00."),
         BookingEventType.CHECKED_OUT: ("Дякуємо за візит", "Проживання в номері {room} завершено. Нараховано {earned} бонусів."),
         BookingEventType.CANCELLED: ("Бронювання скасовано", "Бронювання номера {room} на {check_in} – {check_out} скасовано. Списані бонуси повернено на рахунок."),
-        BookingEventType.EXTENDED: ("Проживання продовжено", "Номер {room}: нова дата виїзду {check_out}. До сплати {total} грн."),
+        BookingEventType.EXTENDED: ("Проживання продовжено", "Номер {room}: нова дата виїзду {check_out}. До сплати {total}\u00a0грн."),
     }
 
-    def __init__(self) -> None:
+    def __init__(self, store: Optional[NotificationStore] = None) -> None:
+        self.store = store
         self.outbox: List[Notification] = []
         self._logger = logging.getLogger("hotel")
 
@@ -57,12 +67,17 @@ class NotificationListener(BookingEventListener):
             room=b.room.room_number,
             check_in=b.check_in_date.strftime("%d.%m.%Y"),
             check_out=b.check_out_date.strftime("%d.%m.%Y"),
-            total=f"{b.total_price:,.0f}".replace(",", " "),
+            total=f"{b.total_price:,.0f}".replace(",", "\u00a0"),  # нерозривний пробіл: «5 250 грн» не розривається
             earned=f"{b.earned_bonus_points:g}",
         )
-        for channel, address in (("email", b.guest.email), ("sms", b.guest.phone)):
-            if address:
-                self.outbox.append(Notification(address, channel, subject, text))
+        channels = [name for name, address in (("email", b.guest.email), ("sms", b.guest.phone)) if address]
+        notification = Notification(
+            user_id=b.guest.id, booking_id=b.id, event_type=event.event_type.value,
+            subject=subject, message=text, channels=channels, sent_at=event.occurred_at,
+        )
+        if self.store is not None:
+            notification = self.store.add(notification)
+        self.outbox.append(notification)
         self._logger.info("Notification → %s: %s", b.guest.email, subject)
 
 

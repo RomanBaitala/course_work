@@ -334,7 +334,9 @@ def create_booking_service(manager=None) -> BookingService:
     manager — менеджер БД (за замовчуванням глобальний db_manager).
     """
     from app.database.connection import db_manager
-    from app.repositories import BookingRepository, RoomRepository, ServiceRepository, UserRepository
+    from app.repositories import (
+        BookingRepository, NotificationRepository, RoomRepository, ServiceRepository, UserRepository,
+    )
 
     manager = manager or db_manager
     users, rooms, services = UserRepository(manager), RoomRepository(manager), ServiceRepository(manager)
@@ -343,7 +345,7 @@ def create_booking_service(manager=None) -> BookingService:
     events = BookingEventManager()
     service = BookingService(users, rooms, services, bookings, events)
 
-    service.notifier = NotificationListener()
+    service.notifier = NotificationListener(NotificationRepository(manager))
     events.subscribe(service.notifier)  # усі події
     loyalty = LoyaltyBonusListener(users, bookings)
     events.subscribe(loyalty, BookingEventType.CHECKED_OUT)

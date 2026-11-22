@@ -10,6 +10,7 @@ from .listeners import (
     LoyaltyBonusListener,
     Notification,
     NotificationListener,
+    NotificationStore,
     RoomStatusListener,
 )
 
@@ -22,4 +23,5 @@ __all__ = [
     "LoyaltyBonusListener",
     "RoomStatusListener",
     "Notification",
+    "NotificationStore",
 ]

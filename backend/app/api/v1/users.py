@@ -4,19 +4,19 @@ Endpoints for User Accounts and Profiles.
 
 import os
 import sys
-from typing import Annotated, List
+from typing import Annotated, List, Optional
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "libs")))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.deps import current_user, require_admin
 from app.domain.models.entities import User
 
 from app.api.v1.schemas import LoyaltyResponse, NotificationResponse, UserResponse
 from app.domain.events.listeners import LoyaltyBonusListener
-from app.repositories import BookingRepository, UserRepository
+from app.repositories import BookingRepository, NotificationRepository, UserRepository
 
 router = APIRouter(prefix="/users", tags=["Users & Profiles"])
 user_repo = UserRepository()
@@ -64,8 +64,9 @@ def get_my_loyalty(user: CurrentUser):
 
 
 @router.get("/me/notifications", response_model=List[NotificationResponse], summary="Мої сповіщення")
-def get_my_notifications(user: CurrentUser):
-    return get_user_notifications(user.id)
+def get_my_notifications(user: CurrentUser,
+                         limit: Annotated[Optional[int], Query(ge=1, le=100, description="Скільки останніх показати")] = 20):
+    return get_user_notifications(user.id, limit)
 
 
 @router.get("/{user_id}", response_model=UserResponse, summary="Профіль користувача (лише адміністратор)",
@@ -95,18 +96,14 @@ def get_user_loyalty(user_id: str) -> LoyaltyResponse:
     )
 
 
-def get_user_notifications(user_id: str) -> List[NotificationResponse]:
+def get_user_notifications(user_id: str, limit: Optional[int] = None) -> List[NotificationResponse]:
     """
     Листи та SMS, «надіслані» гостю слухачем подій NotificationListener (Observer).
-    Сповіщення зберігаються в пам'яті сервера, тож після перезапуску список порожній.
+    Слухач зберігає їх у БД, тож історія сповіщень не зникає після перезапуску сервера.
     """
-    from app.services.booking_service import get_booking_service
-
     user = _get_user_or_404(user_id)
-    addresses = {user.email, user.phone} - {""}
-    outbox = get_booking_service().notifier.outbox
     return [
-        NotificationResponse(channel=n.channel, recipient=n.recipient, subject=n.subject,
-                             message=n.message, sent_at=n.sent_at)
-        for n in reversed(outbox) if n.recipient in addresses
+        NotificationResponse(id=n.id, booking_id=n.booking_id, event_type=n.event_type, subject=n.subject,
+                             message=n.message, channels=n.channels, sent_at=n.sent_at)
+        for n in NotificationRepository().get_by_user(user.id, limit=limit)
     ]

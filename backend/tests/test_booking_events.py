@@ -3,7 +3,7 @@
 Репозиторії замінено простими заглушками в пам'яті, тому БД не використовується.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import os
 import sys
 import unittest
@@ -102,8 +102,29 @@ class TestListeners(unittest.TestCase):
     def test_notification_sent_by_email_and_sms(self):
         n = NotificationListener()
         n.update(BookingEvent(BookingEventType.CONFIRMED, make_booking()))
-        self.assertEqual({m.channel for m in n.outbox}, {"email", "sms"})
+        self.assertEqual(len(n.outbox), 1)
+        self.assertEqual(n.outbox[0].channels, ["email", "sms"])
         self.assertEqual(n.outbox[0].subject, "Бронювання підтверджено")
+        self.assertEqual(n.outbox[0].event_type, "booking_confirmed")
+
+    def test_notification_saved_to_store_with_event_time(self):
+        class MemoryStore:
+            def __init__(self):
+                self.saved = []
+
+            def add(self, notification):
+                notification.id = len(self.saved) + 1
+                self.saved.append(notification)
+                return notification
+
+        store = MemoryStore()
+        booking = make_booking()
+        moment = datetime(2026, 3, 1, 14, 0)
+        NotificationListener(store).update(BookingEvent(BookingEventType.CHECKED_IN, booking, occurred_at=moment))
+        self.assertEqual(len(store.saved), 1)
+        saved = store.saved[0]
+        self.assertEqual((saved.id, saved.user_id, saved.booking_id), (1, booking.guest.id, booking.id))
+        self.assertEqual(saved.sent_at, moment)
 
     def test_cashback_credited_on_check_out(self):
         guest = User(id="g1", bonus_points=100.0)

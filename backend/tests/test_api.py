@@ -8,7 +8,7 @@
 """
 
 from contextlib import redirect_stdout
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import io
 import os
 import sys
@@ -343,8 +343,18 @@ class TestHotelAPI(unittest.TestCase):
             check_in_date=today + timedelta(days=100),
             check_out_date=today + timedelta(days=101),
         ), self.olena)
-        subjects = [n.subject for n in get_user_notifications("usr-client-02")]
-        self.assertIn("Бронювання прийнято", subjects)
+        latest = get_user_notifications("usr-client-02", limit=1)[0]
+        self.assertEqual(latest.subject, "Бронювання прийнято")
+        self.assertEqual(latest.channels, ["email", "sms"])
+
+    def test_seed_creates_notification_history(self):
+        notes = get_user_notifications("usr-client-01")
+        self.assertGreater(len(notes), 10)
+        times = [n.sent_at for n in notes]
+        self.assertEqual(times, sorted(times, reverse=True))  # найновіші першими
+        self.assertLessEqual(times[0], datetime.now())
+        subjects = {n.subject for n in notes}
+        self.assertTrue({"Бронювання прийнято", "Бронювання підтверджено", "Дякуємо за візит"} <= subjects)
 
     # ------------------------------------------------------------ вхід і реєстрація ---
 

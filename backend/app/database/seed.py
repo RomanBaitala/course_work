@@ -4,7 +4,7 @@
 тестових користувачів (клієнтів та адміністратора) і зразки бронювань.
 """
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 import os
 import random
 import sys
@@ -238,7 +238,10 @@ def seed_database(manager: DatabaseManager = db_manager):
     )
     print(f"Створено {history_count + 2} бронювань.")
 
-    # 6. Паролі демо-акаунтів
+    # 6. Сповіщення гостям про події цих бронювань
+    print(f"Створено {_seed_notifications(manager, booking_repo)} сповіщень.")
+
+    # 7. Паролі демо-акаунтів
     _set_demo_passwords(user_repo)
     print(f"Вхід адміністратора: admin@hotel.ua / {DEMO_ADMIN_PASSWORD}; клієнтів: <їхня пошта> / {DEMO_CLIENT_PASSWORD}")
 
@@ -330,15 +333,55 @@ def _seed_history(manager, room_repo, user_repo, booking_repo, rooms, services, 
                 status = rng.choice([BookingStatus.CREATED, BookingStatus.CONFIRMED])
 
             count += 1
+            # Бронювання створюють заздалегідь; для майбутніх заїздів дата створення не пізніша за «зараз»
+            created_at = min(
+                datetime.combine(check_in - timedelta(days=rng.randint(2, 20)), datetime.min.time()),
+                datetime.now() - timedelta(hours=count % 72 + 1),
+            )
             booking_repo.create(Booking(
                 id=f"bk-hist-{count:03d}", guest=guest, room=room,
                 check_in_date=check_in, check_out_date=check_out, services=chosen,
                 status=status, total_price=quote.total, earned_bonus_points=quote.bonus_to_earn,
-                created_at=datetime.combine(check_in - timedelta(days=rng.randint(2, 20)), datetime.min.time()),
+                created_at=created_at,
             ))
             if status == BookingStatus.CHECKED_IN:
                 room_repo.update_status(room.id, RoomStatus.OCCUPIED)
     return count
+
+
+def _seed_notifications(manager, booking_repo) -> int:
+    """
+    Відтворює події кожного демо-бронювання (створено → підтверджено → заселено → виселено
+    або скасовано) і публікує їх через BookingEventManager. Сповіщення пише той самий
+    NotificationListener, що й у роботі системи, тому тексти збігаються зі справжніми.
+    Бонуси й статуси номерів тут не чіпаємо: вони вже задані в демо-даних.
+    """
+    from app.domain.events import BookingEvent, BookingEventManager, BookingEventType as E, NotificationListener
+    from app.repositories import NotificationRepository
+
+    notifier = NotificationListener()  # збираємо в outbox і зберігаємо однією транзакцією
+    events = BookingEventManager()
+    events.subscribe(notifier)
+
+    now = datetime.now()
+    for booking in booking_repo.get_all():
+        created = booking.created_at
+        check_in = datetime.combine(booking.check_in_date, time(14, 0))
+        check_out = datetime.combine(booking.check_out_date, time(12, 0))
+        confirmed = created + timedelta(hours=3)
+        timeline = {
+            BookingStatus.CREATED: [(E.CREATED, created)],
+            BookingStatus.CONFIRMED: [(E.CREATED, created), (E.CONFIRMED, confirmed)],
+            BookingStatus.CHECKED_IN: [(E.CREATED, created), (E.CONFIRMED, confirmed), (E.CHECKED_IN, check_in)],
+            BookingStatus.CHECKED_OUT: [(E.CREATED, created), (E.CONFIRMED, confirmed), (E.CHECKED_IN, check_in),
+                                        (E.CHECKED_OUT, check_out)],
+            BookingStatus.CANCELLED: [(E.CREATED, created), (E.CANCELLED, created + timedelta(days=1))],
+        }[booking.status]
+        for event_type, moment in timeline:
+            events.notify(BookingEvent(event_type, booking, occurred_at=min(moment, now)))
+
+    NotificationRepository(manager).add_many(notifier.outbox)
+    return len(notifier.outbox)
 
 
 if __name__ == "__main__":

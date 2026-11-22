@@ -140,10 +140,12 @@ class LoyaltyResponse(BaseModel):
 
 
 class NotificationResponse(BaseModel):
-    channel: str = Field(..., description="email або sms")
-    recipient: str
+    id: int
+    booking_id: Optional[str] = None
+    event_type: str = Field(..., description="Подія бронювання, напр. booking_confirmed")
     subject: str
     message: str
+    channels: List[str] = Field(..., description="Куди надіслано: email, sms")
     sent_at: datetime
 
 

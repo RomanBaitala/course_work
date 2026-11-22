@@ -3,6 +3,7 @@ Repositories package for database persistence.
 """
 
 from .booking_repository import BookingRepository
+from .notification_repository import NotificationRepository
 from .room_repository import RoomRepository
 from .service_repository import ServiceRepository
 from .session_repository import SessionRepository
@@ -14,4 +15,5 @@ __all__ = [
     "ServiceRepository",
     "BookingRepository",
     "SessionRepository",
+    "NotificationRepository",
 ]

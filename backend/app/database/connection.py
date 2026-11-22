@@ -110,11 +110,26 @@ class DatabaseManager:
             FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE RESTRICT
         );
 
+        -- Сповіщення гостю (лист / SMS) про події бронювання; пише їх NotificationListener (Observer)
+        CREATE TABLE IF NOT EXISTS notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            booking_id TEXT,
+            event_type TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            message TEXT NOT NULL,
+            channels TEXT NOT NULL DEFAULT '[]',
+            sent_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
+        );
+
         -- Індекси для швидкого пошуку та перевірки перетину дат
         CREATE INDEX IF NOT EXISTS idx_rooms_status ON rooms(status);
         CREATE INDEX IF NOT EXISTS idx_rooms_type ON rooms(room_type);
         CREATE INDEX IF NOT EXISTS idx_bookings_dates ON bookings(room_id, check_in_date, check_out_date);
         CREATE INDEX IF NOT EXISTS idx_bookings_guest ON bookings(guest_id);
+        CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, sent_at);
         """
         with self.connection() as conn:
             conn.executescript(schema_sql)
@@ -130,7 +145,7 @@ class DatabaseManager:
     def clear_all(self) -> None:
         """Видаляє всі дані з таблиць (схема лишається). Порядок враховує зовнішні ключі."""
         with self.connection() as conn:
-            for table in ("sessions", "booking_services", "bookings", "services", "rooms", "users"):
+            for table in ("notifications", "sessions", "booking_services", "bookings", "services", "rooms", "users"):
                 conn.execute(f"DELETE FROM {table};")
 
 
