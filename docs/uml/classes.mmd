@@ -1,0 +1,97 @@
+classDiagram
+  direction LR
+  class User
+  class Room
+  class AdditionalService
+  class Booking
+  Booking --> User : guest
+  Booking --> Room : room
+  Booking o-- AdditionalService : services
+
+  class RoomFactory { <<abstract>> }
+  RoomFactory <|-- EconomyRoomFactory
+  RoomFactory <|-- StandardRoomFactory
+  RoomFactory <|-- DeluxeRoomFactory
+  RoomFactoryProvider o-- RoomFactory
+  Room <|-- EconomyRoom
+  Room <|-- StandardRoom
+  Room <|-- DeluxeRoom
+  RoomFactory ..> Room : creates
+
+  BookingDirector --> BookingBuilder
+  BookingDirector ..> StayPackage
+  BookingBuilder ..> Booking : creates
+
+  class PricedItem { <<abstract>> }
+  class ServiceDecorator { <<abstract>> }
+  PricedItem <|-- BaseRoomStay
+  PricedItem <|-- ServiceDecorator
+  ServiceDecorator o-- PricedItem : wrappee
+  ServiceDecorator <|-- PerNightServiceDecorator
+  ServiceDecorator <|-- OneTimeServiceDecorator
+
+  class PricingStrategy { <<abstract>> }
+  PricingStrategy <|-- StandardPricingStrategy
+  PricingStrategy <|-- LongStayDiscountStrategy
+  PricingStrategy <|-- LoyaltyPricingStrategy
+  PricingStrategy <|-- WeekendSurchargeStrategy
+  PricingCalculatorContext o-- PricingStrategy
+
+  class BookingState { <<abstract>> }
+  BookingLifecycle o-- BookingState : state
+  BookingLifecycle --> Booking
+  BookingState <|-- CreatedState
+  BookingState <|-- ConfirmedState
+  BookingState <|-- CheckedInState
+  BookingState <|-- CheckedOutState
+  BookingState <|-- CancelledState
+
+  class BookingEventListener { <<interface>> }
+  BookingEventManager o-- BookingEventListener
+  BookingEventManager ..> BookingEvent
+  BookingEventListener <|.. NotificationListener
+  BookingEventListener <|.. LoyaltyBonusListener
+  BookingEventListener <|.. RoomStatusListener
+
+  BookingService ..> BookingDirector
+  BookingService ..> BookingBuilder
+  BookingService ..> PricedItem
+  BookingService ..> PricingCalculatorContext
+  BookingService ..> BookingLifecycle
+  BookingService --> BookingEventManager
+  style RoomFactory fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
+  style EconomyRoomFactory fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
+  style StandardRoomFactory fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
+  style DeluxeRoomFactory fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
+  style RoomFactoryProvider fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
+  style EconomyRoom fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
+  style StandardRoom fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
+  style DeluxeRoom fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
+  style BookingBuilder fill:#ffd8a8,stroke:#d9480f,stroke-width:1.5px,color:#1b1b1b
+  style BookingDirector fill:#ffd8a8,stroke:#d9480f,stroke-width:1.5px,color:#1b1b1b
+  style StayPackage fill:#ffd8a8,stroke:#d9480f,stroke-width:1.5px,color:#1b1b1b
+  style PricedItem fill:#cfe3fb,stroke:#1864ab,stroke-width:1.5px,color:#1b1b1b
+  style BaseRoomStay fill:#cfe3fb,stroke:#1864ab,stroke-width:1.5px,color:#1b1b1b
+  style ServiceDecorator fill:#cfe3fb,stroke:#1864ab,stroke-width:1.5px,color:#1b1b1b
+  style PerNightServiceDecorator fill:#cfe3fb,stroke:#1864ab,stroke-width:1.5px,color:#1b1b1b
+  style OneTimeServiceDecorator fill:#cfe3fb,stroke:#1864ab,stroke-width:1.5px,color:#1b1b1b
+  style PricingStrategy fill:#e0d4f7,stroke:#5f3dc4,stroke-width:1.5px,color:#1b1b1b
+  style StandardPricingStrategy fill:#e0d4f7,stroke:#5f3dc4,stroke-width:1.5px,color:#1b1b1b
+  style LongStayDiscountStrategy fill:#e0d4f7,stroke:#5f3dc4,stroke-width:1.5px,color:#1b1b1b
+  style LoyaltyPricingStrategy fill:#e0d4f7,stroke:#5f3dc4,stroke-width:1.5px,color:#1b1b1b
+  style WeekendSurchargeStrategy fill:#e0d4f7,stroke:#5f3dc4,stroke-width:1.5px,color:#1b1b1b
+  style PricingCalculatorContext fill:#e0d4f7,stroke:#5f3dc4,stroke-width:1.5px,color:#1b1b1b
+  style BookingLifecycle fill:#c3ece6,stroke:#0c8599,stroke-width:1.5px,color:#1b1b1b
+  style BookingState fill:#c3ece6,stroke:#0c8599,stroke-width:1.5px,color:#1b1b1b
+  style CreatedState fill:#c3ece6,stroke:#0c8599,stroke-width:1.5px,color:#1b1b1b
+  style ConfirmedState fill:#c3ece6,stroke:#0c8599,stroke-width:1.5px,color:#1b1b1b
+  style CheckedInState fill:#c3ece6,stroke:#0c8599,stroke-width:1.5px,color:#1b1b1b
+  style CheckedOutState fill:#c3ece6,stroke:#0c8599,stroke-width:1.5px,color:#1b1b1b
+  style CancelledState fill:#c3ece6,stroke:#0c8599,stroke-width:1.5px,color:#1b1b1b
+  style BookingEventManager fill:#c3e6c3,stroke:#2b8a3e,stroke-width:1.5px,color:#1b1b1b
+  style BookingEventListener fill:#c3e6c3,stroke:#2b8a3e,stroke-width:1.5px,color:#1b1b1b
+  style BookingEvent fill:#c3e6c3,stroke:#2b8a3e,stroke-width:1.5px,color:#1b1b1b
+  style NotificationListener fill:#c3e6c3,stroke:#2b8a3e,stroke-width:1.5px,color:#1b1b1b
+  style LoyaltyBonusListener fill:#c3e6c3,stroke:#2b8a3e,stroke-width:1.5px,color:#1b1b1b
+  style RoomStatusListener fill:#c3e6c3,stroke:#2b8a3e,stroke-width:1.5px,color:#1b1b1b
+  style BookingService fill:#e2e4e6,stroke:#495057,stroke-width:1.5px,color:#1b1b1b
