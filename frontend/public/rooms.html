@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Номери — готель «Брама»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="rooms">
+  <a class="skip-link" href="#main">Перейти до змісту</a>
+
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="logo" href="./" aria-label="Готель «Брама», на головну">Брама</a>
+
+      <nav class="main-nav" aria-label="Основна навігація">
+        <a href="rooms.html" data-nav="rooms">Номери</a>
+        <a href="packages.html" data-nav="packages">Пакети</a>
+        <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
+      </nav>
+
+      <label class="guest-switch">
+        <span class="guest-switch__label">Ви увійшли як</span>
+        <select id="current-user" aria-label="Обрати гостя">
+          <option value="">Завантаження…</option>
+        </select>
+      </label>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Меню</button>
+    </div>
+    <nav class="mobile-nav container" id="mobile-nav" hidden aria-label="Мобільна навігація">
+      <a href="rooms.html" data-nav="rooms">Номери</a>
+      <a href="packages.html" data-nav="packages">Пакети</a>
+      <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <h1 class="page-title">Номери</h1>
+        <form class="search search--compact" id="search-form" aria-label="Пошук вільних номерів">
+          <label class="field">
+            <span>Заїзд</span>
+            <input type="date" name="check_in" required>
+          </label>
+          <label class="field">
+            <span>Виїзд</span>
+            <input type="date" name="check_out" required>
+          </label>
+          <label class="field field--narrow">
+            <span>Гостей</span>
+            <select name="guests">
+              <option>1</option>
+              <option selected>2</option>
+              <option>3</option>
+              <option>4</option>
+            </select>
+          </label>
+          <button class="btn btn--primary" type="submit">Знайти</button>
+        </form>
+      </div>
+    </section>
+    <section class="section section--flush" id="rooms" aria-labelledby="rooms-title">
+      <div class="container">
+        <h2 class="visually-hidden" id="rooms-title">Вільні номери</h2>
+        <p class="section-lead" id="catalog-summary" aria-live="polite"></p>
+
+        <div class="catalog">
+          <aside class="filters" aria-label="Фільтри">
+            <div class="filter-group">
+              <span class="filter-title" id="type-label">Категорія</span>
+              <div class="segmented" id="room-type-tabs" role="group" aria-labelledby="type-label">
+                <button type="button" data-type="" aria-pressed="true">Усі</button>
+                <button type="button" data-type="economy" aria-pressed="false">Економ</button>
+                <button type="button" data-type="standard" aria-pressed="false">Стандарт</button>
+                <button type="button" data-type="deluxe" aria-pressed="false">Люкс</button>
+              </div>
+            </div>
+
+            <label class="filter-group field">
+              <span class="filter-title">Ціна за ніч, до (грн)</span>
+              <input type="number" id="filter-max-price" min="0" step="100" placeholder="Будь-яка" inputmode="numeric">
+            </label>
+
+            <fieldset class="filter-group">
+              <legend class="filter-title">Зручності</legend>
+              <div class="chips" id="filter-amenities"></div>
+            </fieldset>
+          </aside>
+
+          <div class="room-list" id="room-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Готель «Брама», вул. Друкарська, Львів</p>
+      <p class="footer-links"><a href="admin/">Адміністрування</a><a href="/docs">REST API (Swagger)</a></p>
+    </div>
+  </footer>
+
+  <dialog class="dialog" id="booking-dialog" aria-labelledby="booking-title">
+    <form class="booking" id="booking-form" novalidate>
+      <header class="dialog__header">
+        <div>
+          <h2 class="dialog__title" id="booking-title">Бронювання</h2>
+          <p class="muted" id="booking-subtitle"></p>
+        </div>
+        <button class="dialog__close" type="button" data-close aria-label="Закрити">✕</button>
+      </header>
+
+      <div class="booking__grid">
+        <div class="booking__fields">
+          <div class="booking__dates">
+            <label class="field">
+              <span>Заїзд</span>
+              <input type="date" name="check_in" required>
+            </label>
+            <label class="field">
+              <span>Виїзд</span>
+              <input type="date" name="check_out" required>
+            </label>
+          </div>
+
+          <fieldset class="booking__group">
+            <legend class="filter-title">Додаткові послуги</legend>
+            <div class="mode-switch">
+              <label><input type="radio" name="mode" value="services" checked> Обрати окремо</label>
+              <label><input type="radio" name="mode" value="package"> Готовий пакет</label>
+            </div>
+            <div class="options" id="booking-services"></div>
+            <div class="options" id="booking-packages" hidden></div>
+          </fieldset>
+
+          <label class="field booking__group">
+            <span>Оплатити бонусами</span>
+            <input type="number" name="use_bonus_points" min="0" step="10" value="0" inputmode="numeric">
+            <small class="muted" id="bonus-balance"></small>
+          </label>
+        </div>
+
+        <div class="booking__summary">
+          <h3 class="filter-title">Розрахунок</h3>
+          <div id="booking-receipt" aria-live="polite"></div>
+          <button class="btn btn--primary booking__submit" id="booking-submit" type="submit">Забронювати</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="js/pages/rooms.js"></script>
+</body>
+</html>

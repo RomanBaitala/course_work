@@ -9,17 +9,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-page="home">
   <a class="skip-link" href="#main">Перейти до змісту</a>
 
   <header class="site-header">
     <div class="container header-row">
-      <a class="logo" href="#top" aria-label="Готель «Брама», на головну">Брама</a>
+      <a class="logo" href="./" aria-label="Готель «Брама», на головну">Брама</a>
 
       <nav class="main-nav" aria-label="Основна навігація">
-        <a href="#rooms">Номери</a>
-        <a href="#packages">Пакети</a>
-        <a href="#cabinet">Мій кабінет</a>
+        <a href="rooms.html" data-nav="rooms">Номери</a>
+        <a href="packages.html" data-nav="packages">Пакети</a>
+        <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
       </nav>
 
       <label class="guest-switch">
@@ -32,9 +32,9 @@
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Меню</button>
     </div>
     <nav class="mobile-nav container" id="mobile-nav" hidden aria-label="Мобільна навігація">
-      <a href="#rooms">Номери</a>
-      <a href="#packages">Пакети</a>
-      <a href="#cabinet">Мій кабінет</a>
+      <a href="rooms.html" data-nav="rooms">Номери</a>
+      <a href="packages.html" data-nav="packages">Пакети</a>
+      <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
     </nav>
   </header>
 
@@ -48,7 +48,7 @@
             Сім номерів — від затишного економу до люксу з джакузі.
           </p>
 
-          <form class="search" id="search-form" aria-label="Пошук вільних номерів">
+          <form class="search" id="search-form" action="rooms.html" method="get" aria-label="Пошук вільних номерів">
             <label class="field">
               <span>Заїзд</span>
               <input type="date" name="check_in" required>
@@ -77,73 +77,15 @@
       </div>
     </section>
 
-    <section class="section" id="rooms" aria-labelledby="rooms-title">
+    <section class="section section--tinted" aria-labelledby="categories-title">
       <div class="container">
-        <h2 class="section-title" id="rooms-title">Номери</h2>
-        <p class="section-lead" id="catalog-summary" aria-live="polite"></p>
-
-        <div class="catalog">
-          <aside class="filters" aria-label="Фільтри">
-            <div class="filter-group">
-              <span class="filter-title" id="type-label">Категорія</span>
-              <div class="segmented" id="room-type-tabs" role="group" aria-labelledby="type-label">
-                <button type="button" data-type="" aria-pressed="true">Усі</button>
-                <button type="button" data-type="economy" aria-pressed="false">Економ</button>
-                <button type="button" data-type="standard" aria-pressed="false">Стандарт</button>
-                <button type="button" data-type="deluxe" aria-pressed="false">Люкс</button>
-              </div>
-            </div>
-
-            <label class="filter-group field">
-              <span class="filter-title">Ціна за ніч, до (грн)</span>
-              <input type="number" id="filter-max-price" min="0" step="100" placeholder="Будь-яка" inputmode="numeric">
-            </label>
-
-            <fieldset class="filter-group">
-              <legend class="filter-title">Зручності</legend>
-              <div class="chips" id="filter-amenities"></div>
-            </fieldset>
-          </aside>
-
-          <div class="room-list" id="room-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section--tinted" id="packages" aria-labelledby="packages-title">
-      <div class="container">
-        <h2 class="section-title" id="packages-title">Пакети проживання</h2>
-        <p class="section-lead">Готові набори послуг. Ціни — актуальні ціни послуг готелю, тариф і бонуси рахуються у формі бронювання.</p>
-        <div class="package-list" id="package-list"></div>
-      </div>
-    </section>
-
-    <section class="section" id="cabinet" aria-labelledby="cabinet-title">
-      <div class="container">
-        <h2 class="section-title" id="cabinet-title">Мій кабінет</h2>
-        <p class="section-lead">Бронювання, бонуси та сповіщення гостя, обраного в шапці сайту.</p>
-
-        <div class="cabinet">
-          <div class="cabinet__side">
-            <section class="loyalty" id="loyalty-card" aria-label="Програма лояльності"></section>
-
-            <section class="notes" aria-labelledby="notes-title">
-              <h3 class="filter-title" id="notes-title">Сповіщення</h3>
-              <ul class="notes__list" id="notifications-list"></ul>
-            </section>
-          </div>
-
-          <section class="history" aria-labelledby="history-title">
-            <h3 class="visually-hidden" id="history-title">Історія бронювань</h3>
-            <div class="segmented segmented--row" id="history-tabs" role="group" aria-label="Фільтр бронювань">
-              <button type="button" data-filter="active" aria-pressed="true">Активні <span></span></button>
-              <button type="button" data-filter="done" aria-pressed="false">Завершені <span></span></button>
-              <button type="button" data-filter="cancelled" aria-pressed="false">Скасовані <span></span></button>
-              <button type="button" data-filter="all" aria-pressed="false">Усі <span></span></button>
-            </div>
-            <div class="history__list" id="history-list"></div>
-          </section>
-        </div>
+        <h2 class="section-title" id="categories-title">Номери</h2>
+        <p class="section-lead">Три категорії: від компактного економу для одного до люксу з джакузі для родини.</p>
+        <div class="categories" id="category-list"></div>
+        <p class="section-links">
+          <a href="packages.html">Пакети проживання</a> з готовими наборами послуг
+          і <a href="cabinet.html">особистий кабінет</a> з бонусами програми лояльності.
+        </p>
       </div>
     </section>
   </main>
@@ -155,57 +97,8 @@
     </div>
   </footer>
 
-  <dialog class="dialog" id="booking-dialog" aria-labelledby="booking-title">
-    <form class="booking" id="booking-form" novalidate>
-      <header class="dialog__header">
-        <div>
-          <h2 class="dialog__title" id="booking-title">Бронювання</h2>
-          <p class="muted" id="booking-subtitle"></p>
-        </div>
-        <button class="dialog__close" type="button" data-close aria-label="Закрити">✕</button>
-      </header>
-
-      <div class="booking__grid">
-        <div class="booking__fields">
-          <div class="booking__dates">
-            <label class="field">
-              <span>Заїзд</span>
-              <input type="date" name="check_in" required>
-            </label>
-            <label class="field">
-              <span>Виїзд</span>
-              <input type="date" name="check_out" required>
-            </label>
-          </div>
-
-          <fieldset class="booking__group">
-            <legend class="filter-title">Додаткові послуги</legend>
-            <div class="mode-switch">
-              <label><input type="radio" name="mode" value="services" checked> Обрати окремо</label>
-              <label><input type="radio" name="mode" value="package"> Готовий пакет</label>
-            </div>
-            <div class="options" id="booking-services"></div>
-            <div class="options" id="booking-packages" hidden></div>
-          </fieldset>
-
-          <label class="field booking__group">
-            <span>Оплатити бонусами</span>
-            <input type="number" name="use_bonus_points" min="0" step="10" value="0" inputmode="numeric">
-            <small class="muted" id="bonus-balance"></small>
-          </label>
-        </div>
-
-        <div class="booking__summary">
-          <h3 class="filter-title">Розрахунок</h3>
-          <div id="booking-receipt" aria-live="polite"></div>
-          <button class="btn btn--primary booking__submit" id="booking-submit" type="submit">Забронювати</button>
-        </div>
-      </div>
-    </form>
-  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/pages/home.js"></script>
 </body>
 </html>

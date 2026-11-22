@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мій кабінет — готель «Брама»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="cabinet">
+  <a class="skip-link" href="#main">Перейти до змісту</a>
+
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="logo" href="./" aria-label="Готель «Брама», на головну">Брама</a>
+
+      <nav class="main-nav" aria-label="Основна навігація">
+        <a href="rooms.html" data-nav="rooms">Номери</a>
+        <a href="packages.html" data-nav="packages">Пакети</a>
+        <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
+      </nav>
+
+      <label class="guest-switch">
+        <span class="guest-switch__label">Ви увійшли як</span>
+        <select id="current-user" aria-label="Обрати гостя">
+          <option value="">Завантаження…</option>
+        </select>
+      </label>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Меню</button>
+    </div>
+    <nav class="mobile-nav container" id="mobile-nav" hidden aria-label="Мобільна навігація">
+      <a href="rooms.html" data-nav="rooms">Номери</a>
+      <a href="packages.html" data-nav="packages">Пакети</a>
+      <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="section" id="cabinet" aria-labelledby="cabinet-title">
+      <div class="container">
+        <h1 class="page-title" id="cabinet-title">Мій кабінет</h1>
+        <p class="section-lead">Бронювання, бонуси та сповіщення гостя, обраного в шапці сайту.</p>
+
+        <div class="cabinet">
+          <div class="cabinet__side">
+            <section class="loyalty" id="loyalty-card" aria-label="Програма лояльності"></section>
+
+            <section class="notes" aria-labelledby="notes-title">
+              <h3 class="filter-title" id="notes-title">Сповіщення</h3>
+              <ul class="notes__list" id="notifications-list"></ul>
+            </section>
+          </div>
+
+          <section class="history" aria-labelledby="history-title">
+            <h3 class="visually-hidden" id="history-title">Історія бронювань</h3>
+            <div class="segmented segmented--row" id="history-tabs" role="group" aria-label="Фільтр бронювань">
+              <button type="button" data-filter="active" aria-pressed="true">Активні <span></span></button>
+              <button type="button" data-filter="done" aria-pressed="false">Завершені <span></span></button>
+              <button type="button" data-filter="cancelled" aria-pressed="false">Скасовані <span></span></button>
+              <button type="button" data-filter="all" aria-pressed="false">Усі <span></span></button>
+            </div>
+            <div class="history__list" id="history-list"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Готель «Брама», вул. Друкарська, Львів</p>
+      <p class="footer-links"><a href="admin/">Адміністрування</a><a href="/docs">REST API (Swagger)</a></p>
+    </div>
+  </footer>
+
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="js/pages/cabinet.js"></script>
+</body>
+</html>

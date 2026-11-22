@@ -19,7 +19,8 @@ const filters = {
 const els = {};
 let shownRooms = new Map();
 
-export function initCatalog() {
+export function initCatalog({ roomType = "" } = {}) {
+  filters.room_type = roomType;
   els.tabs = document.getElementById("room-type-tabs");
   els.maxPrice = document.getElementById("filter-max-price");
   els.amenities = document.getElementById("filter-amenities");
@@ -33,6 +34,10 @@ export function initCatalog() {
         <span>${label}</span>
       </label>`)
     .join("");
+
+  for (const b of els.tabs.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.type === filters.room_type));
+  }
 
   els.tabs.addEventListener("click", (e) => {
     const button = e.target.closest("button[data-type]");
@@ -64,13 +69,6 @@ export function initCatalog() {
 
   document.addEventListener("search:changed", loadRooms);
   document.addEventListener("booking:created", loadRooms);
-  loadRooms();
-}
-
-/** Встановлює категорію з інших секцій (напр. з пакетів) і перезавантажує каталог. */
-export function setRoomType(type) {
-  filters.room_type = type;
-  for (const b of els.tabs.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.type === type));
   loadRooms();
 }
 

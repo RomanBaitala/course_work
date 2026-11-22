@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пакети проживання — готель «Брама»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="packages">
+  <a class="skip-link" href="#main">Перейти до змісту</a>
+
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="logo" href="./" aria-label="Готель «Брама», на головну">Брама</a>
+
+      <nav class="main-nav" aria-label="Основна навігація">
+        <a href="rooms.html" data-nav="rooms">Номери</a>
+        <a href="packages.html" data-nav="packages">Пакети</a>
+        <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
+      </nav>
+
+      <label class="guest-switch">
+        <span class="guest-switch__label">Ви увійшли як</span>
+        <select id="current-user" aria-label="Обрати гостя">
+          <option value="">Завантаження…</option>
+        </select>
+      </label>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Меню</button>
+    </div>
+    <nav class="mobile-nav container" id="mobile-nav" hidden aria-label="Мобільна навігація">
+      <a href="rooms.html" data-nav="rooms">Номери</a>
+      <a href="packages.html" data-nav="packages">Пакети</a>
+      <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="section" id="packages" aria-labelledby="packages-title">
+      <div class="container">
+        <h1 class="page-title" id="packages-title">Пакети проживання</h1>
+        <p class="section-lead">Готові набори послуг. Ціни — актуальні ціни послуг готелю, тариф і бонуси рахуються у формі бронювання.</p>
+        <div class="package-list" id="package-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Готель «Брама», вул. Друкарська, Львів</p>
+      <p class="footer-links"><a href="admin/">Адміністрування</a><a href="/docs">REST API (Swagger)</a></p>
+    </div>
+  </footer>
+
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="js/pages/packages.js"></script>
+</body>
+</html>

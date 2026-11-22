@@ -96,7 +96,7 @@ function renderHistory() {
 
   if (!visible.length) {
     els.list.innerHTML = filter === "active"
-      ? `<div class="empty"><p>Активних бронювань немає.</p><a class="btn" href="#rooms">Обрати номер</a></div>`
+      ? `<div class="empty"><p>Активних бронювань немає.</p><a class="btn" href="rooms.html">Обрати номер</a></div>`
       : `<p class="empty">Тут поки порожньо.</p>`;
     return;
   }

@@ -199,6 +199,9 @@ async function submitBooking(event) {
     );
     Object.assign(state.user, booking.guest);
     state.preferredPackage = null;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("package");
+    history.replaceState(null, "", url);
     document.dispatchEvent(new CustomEvent("booking:created", { detail: booking }));
   } catch (e) {
     document.getElementById("booking-receipt").insertAdjacentHTML(

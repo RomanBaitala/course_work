@@ -1,13 +1,13 @@
 /**
  * Секція «Пакети проживання»: готові набори послуг (GET /packages).
- * «Обрати номер» переводить до каталогу з потрібною категорією і запам'ятовує пакет,
- * щоб форма бронювання відкрилась уже з ним.
+ * «Обрати номер» відкриває сторінку номерів з потрібною категорією і пакетом
+ * у параметрах адреси, тож форма бронювання відкриється вже з ним.
  */
 
 import { api } from "./api.js";
-import { setRoomType } from "./catalog.js";
+import { roomsUrl } from "./search.js";
 import { state } from "./state.js";
-import { ROOM_TYPE_LABELS, addDays, escapeHtml, formatMoney, nightsBetween, plural, toast } from "./ui.js";
+import { ROOM_TYPE_LABELS, addDays, escapeHtml, formatMoney, nightsBetween, plural } from "./ui.js";
 
 const PER_NIGHT_TYPES = new Set(["meal"]);
 
@@ -48,19 +48,12 @@ function packageCard(p) {
     </article>`;
 }
 
+/** Переходить до номерів: потрібна категорія, достатньо ночей, пакет — у параметрах адреси. */
 function choosePackage(p) {
-  state.preferredPackage = p.code;
-
-  // Якщо в пошуку замало ночей для пакета — подовжуємо дату виїзду
-  const form = document.getElementById("search-form");
   const { check_in, check_out } = state.search;
-  if (nightsBetween(check_in, check_out) < p.min_nights) {
-    form.elements.check_out.value = addDays(check_in, p.min_nights);
-    state.search.check_out = form.elements.check_out.value;
-  }
-
-  // Одна дозволена категорія — показуємо лише її, кілька — усі
-  setRoomType(p.room_types.length === 1 ? p.room_types[0] : "");
-  document.getElementById("rooms").scrollIntoView({ behavior: "smooth" });
-  toast(`Оберіть номер: пакет «${p.title}» буде вже вибраний у формі бронювання.`);
+  const extra = { package: p.code };
+  if (nightsBetween(check_in, check_out) < p.min_nights) extra.check_out = addDays(check_in, p.min_nights);
+  // одна дозволена категорія — показуємо лише її, кілька — усі
+  if (p.room_types.length === 1) extra.room_type = p.room_types[0];
+  window.location.href = roomsUrl(extra);
 }

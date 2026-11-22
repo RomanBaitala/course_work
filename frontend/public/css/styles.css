@@ -107,6 +107,14 @@ a:hover { color: var(--brass); }
 }
 .main-nav a:hover,
 .mobile-nav a:hover { color: var(--brass); }
+.main-nav a[aria-current="page"],
+.mobile-nav a[aria-current="page"] {
+  color: var(--green);
+  text-decoration: underline;
+  text-decoration-color: var(--brass);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
+}
 
 .guest-switch {
   display: flex;
@@ -239,10 +247,61 @@ input, select {
   background: var(--stone) center / cover no-repeat;
 }
 
+/* ----------------------------------------------------- заголовок сторінки */
+
+.page-head { padding-block: 2.5rem 1.5rem; }
+
+.page-title {
+  margin: 0 0 0.5rem;
+  font: clamp(2.4rem, 5vw, 3.4rem) / 1.05 var(--font-display);
+  color: var(--green);
+}
+
+.search--compact {
+  grid-template-columns: 11rem 11rem 6rem auto;
+  justify-content: start;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 1rem;
+  padding: 0.75rem;
+}
+
+/* ------------------------------------------------- категорії на головній */
+
+.categories {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.category {
+  display: grid;
+  gap: 0.2rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.category__photo {
+  display: block;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 0.75rem;
+  border-radius: 999px 999px 6px 6px;
+  background: var(--paper) center / cover no-repeat;
+  transition: filter 0.2s;
+}
+.category:hover .category__photo { filter: brightness(1.05); }
+.category__name { font: var(--step-2) / 1.2 var(--font-display); color: var(--green); }
+.category:hover .category__name { color: var(--brass); }
+.category__meta { font-size: var(--step--1); color: var(--muted); }
+.category__price { font-weight: 600; }
+
+.section-links { max-width: 60ch; margin: 2.5rem 0 0; color: var(--muted); }
+
 /* ---------------------------------------------------------------- секції */
 
 .section { padding-block: 4rem; }
 .section--tinted { background: var(--stone); }
+.section--flush { padding-top: 0; }
+#packages, #cabinet { padding-top: 2.5rem; }
 
 .section-title {
   margin: 0 0 0.5rem;
@@ -490,9 +549,10 @@ input, select {
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.5rem;
+  border: 1px solid var(--line);
   border-top: 3px solid var(--brass);
   border-radius: 0 0 10px 10px;
-  background: var(--paper);
+  background: #fff;
 }
 .package > p { margin: 0; }
 .package__title { margin: 0; font: var(--step-2) / 1.2 var(--font-display); color: var(--green); }
@@ -591,6 +651,7 @@ input, select {
   font-size: var(--step--1);
   font-weight: 600;
   border: 1px solid currentColor;
+  white-space: nowrap;
 }
 .status--created { color: #8a5f1c; background: var(--brass-soft); }
 .status--confirmed { color: var(--ok); background: #e3efe8; }
@@ -650,6 +711,9 @@ input, select {
 
   .search { grid-template-columns: 1fr 1fr; }
   .search .btn { grid-column: 1 / -1; }
+  .search--compact { grid-template-columns: 1fr 1fr; width: auto; }
+  .categories { grid-template-columns: 1fr; }
+  .category__photo { aspect-ratio: 16 / 9; }
 
   .catalog { grid-template-columns: 1fr; gap: 1.5rem; }
   .filters { position: static; }
