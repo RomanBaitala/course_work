@@ -53,7 +53,17 @@ class DatabaseManager:
             role TEXT NOT NULL DEFAULT 'client',
             loyalty_tier TEXT NOT NULL DEFAULT 'standard',
             bonus_points REAL DEFAULT 0.0,
+            password_hash TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL
+        );
+
+        -- Сесії входу: токен видається при вході / реєстрації і передається в заголовку Authorization
+        CREATE TABLE IF NOT EXISTS sessions (
+            token TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
 
         CREATE TABLE IF NOT EXISTS rooms (
@@ -108,11 +118,19 @@ class DatabaseManager:
         """
         with self.connection() as conn:
             conn.executescript(schema_sql)
+            self._migrate(conn)
+
+    @staticmethod
+    def _migrate(conn: sqlite3.Connection) -> None:
+        """Доповнює БД, створену попередніми версіями (колонка з хешем пароля)."""
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(users);")}
+        if "password_hash" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT '';")
 
     def clear_all(self) -> None:
         """Видаляє всі дані з таблиць (схема лишається). Порядок враховує зовнішні ключі."""
         with self.connection() as conn:
-            for table in ("booking_services", "bookings", "services", "rooms", "users"):
+            for table in ("sessions", "booking_services", "bookings", "services", "rooms", "users"):
                 conn.execute(f"DELETE FROM {table};")
 
 

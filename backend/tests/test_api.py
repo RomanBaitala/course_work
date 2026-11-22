@@ -36,10 +36,14 @@ from app.api.v1.admin import (
     update_service,
 )
 from app.api.v1.bookings import cancel_booking, create_booking, extend_booking, get_my_bookings, quote_booking
+from app.api.deps import current_user, require_admin
+from app.api.v1.auth import login, logout, me, register
 from app.api.v1.packages import get_packages
 from app.api.v1.users import get_user_loyalty, get_user_notifications
 from app.api.v1.rooms import get_room_by_id, get_rooms
 from app.api.v1.schemas import (
+    LoginRequest,
+    RegisterRequest,
     CreateBookingRequest,
     ExtendBookingRequest,
     RoomUpsertRequest,
@@ -339,6 +343,40 @@ class TestHotelAPI(unittest.TestCase):
         ))
         subjects = [n.subject for n in get_user_notifications("usr-client-02")]
         self.assertIn("Бронювання прийнято", subjects)
+
+    # ------------------------------------------------------------ вхід і реєстрація ---
+
+    def test_demo_accounts_can_login(self):
+        admin = login(LoginRequest(email="admin@hotel.ua", password="admin12345"))
+        self.assertEqual(admin.user.role, "admin")
+        client = login(LoginRequest(email="ivan.petrenko@example.ua", password="demo12345"))
+        self.assertEqual(client.user.id, "usr-client-01")
+        self.assertEqual(current_user(client.token).id, "usr-client-01")
+
+    def test_wrong_password_returns_401(self):
+        with self.assertRaises(HTTPException) as ctx:
+            login(LoginRequest(email="admin@hotel.ua", password="wrong-password"))
+        self.assertEqual(ctx.exception.status_code, 401)
+
+    def test_register_then_me_then_logout(self):
+        result = register(RegisterRequest(full_name="Нова Гостя", email="new.guest@example.ua",
+                                          password="password1", phone=""))
+        self.assertEqual(me(current_user(result.token)).email, "new.guest@example.ua")
+        logout(result.token)
+        with self.assertRaises(HTTPException) as ctx:
+            current_user(result.token)
+        self.assertEqual(ctx.exception.status_code, 401)
+
+    def test_register_existing_email_returns_409(self):
+        with self.assertRaises(HTTPException) as ctx:
+            register(RegisterRequest(full_name="Дубль", email="ivan.petrenko@example.ua", password="password1", phone=""))
+        self.assertEqual(ctx.exception.status_code, 409)
+
+    def test_client_is_not_admin(self):
+        client = login(LoginRequest(email="ivan.petrenko@example.ua", password="demo12345"))
+        with self.assertRaises(HTTPException) as ctx:
+            require_admin(current_user(client.token))
+        self.assertEqual(ctx.exception.status_code, 403)
 
 
 if __name__ == "__main__":

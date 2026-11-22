@@ -12,6 +12,7 @@ import sys
 # Додаємо корінь backend у sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
+from app.core.security import hash_password
 from app.database.connection import DatabaseManager, db_manager
 from app.domain.factories.room_factory import RoomFactoryProvider
 from app.domain.models.entities import AdditionalService, Booking, User
@@ -237,7 +238,29 @@ def seed_database(manager: DatabaseManager = db_manager):
     )
     print(f"Створено {history_count + 2} бронювань.")
 
+    # 6. Паролі демо-акаунтів
+    _set_demo_passwords(user_repo)
+    print(f"Вхід адміністратора: admin@hotel.ua / {DEMO_ADMIN_PASSWORD}; клієнтів: <їхня пошта> / {DEMO_CLIENT_PASSWORD}")
+
     print("✅ Базу даних успішно ініціалізовано та наповнено початковими даними!")
+
+
+# Демо-паролі для входу (див. README). Хеші рахуються один раз на процес — PBKDF2 навмисно повільний.
+DEMO_ADMIN_PASSWORD = "admin12345"
+DEMO_CLIENT_PASSWORD = "demo12345"
+_hash_cache = {}
+
+
+def _demo_hash(password: str) -> str:
+    if password not in _hash_cache:
+        _hash_cache[password] = hash_password(password)
+    return _hash_cache[password]
+
+
+def _set_demo_passwords(user_repo) -> None:
+    for user in user_repo.get_all():
+        password = DEMO_ADMIN_PASSWORD if user.role == UserRole.ADMIN else DEMO_CLIENT_PASSWORD
+        user_repo.set_password_hash(user.id, _demo_hash(password))
 
 
 # Постійні клієнти (часто повертаються) та разові гості

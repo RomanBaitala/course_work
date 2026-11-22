@@ -14,6 +14,20 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from pydantic import BaseModel, Field
 
 
+# --- Auth Schemas ---
+
+class RegisterRequest(BaseModel):
+    full_name: str = Field(..., min_length=1, description="Ім'я та прізвище")
+    email: str = Field(..., description="Електронна пошта (логін)")
+    password: str = Field(..., min_length=8, description="Пароль, щонайменше 8 символів")
+    phone: str = Field("", description="Телефон для SMS-сповіщень (необов'язково)")
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
 # --- Room Schemas ---
 
 class RoomResponse(BaseModel):
@@ -230,3 +244,8 @@ class RegularClientsReportResponse(BaseModel):
     clients_total: int
     regular_clients: int
     clients: List[ClientRating]
+
+
+class AuthResponse(BaseModel):
+    token: str = Field(..., description="Токен сесії для заголовка Authorization: Bearer <token>")
+    user: UserResponse

@@ -79,3 +79,15 @@ class UserRepository:
         with self.manager.connection() as conn:
             cursor = conn.execute("SELECT * FROM users ORDER BY created_at DESC;")
             return [self._row_to_entity(r) for r in cursor.fetchall()]
+
+    # --- Паролі (хеш не входить до доменної сутності User, щоб не потрапити у відповіді API) ---
+
+    def get_password_hash(self, user_id: str) -> str:
+        with self.manager.connection() as conn:
+            row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+            return row["password_hash"] if row else ""
+
+    def set_password_hash(self, user_id: str, password_hash: str) -> bool:
+        with self.manager.connection() as conn:
+            cursor = conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user_id))
+            return cursor.rowcount > 0

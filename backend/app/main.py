@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.admin import router as admin_router
+from app.api.v1.auth import router as auth_router
 from app.api.v1.bookings import router as bookings_router
 from app.api.v1.packages import router as packages_router
 from app.api.v1.rooms import router as rooms_router
@@ -43,6 +44,7 @@ app.add_middleware(
 
 # Підключення роутерів API v1
 api_prefix = "/api/v1"
+app.include_router(auth_router, prefix=api_prefix)
 app.include_router(rooms_router, prefix=api_prefix)
 app.include_router(services_router, prefix=api_prefix)
 app.include_router(packages_router, prefix=api_prefix)
