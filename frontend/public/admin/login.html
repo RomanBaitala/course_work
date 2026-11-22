@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вхід в адміністрування — готель «Брама»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body class="admin-login">
+  <main class="admin-login__card" id="main">
+    <p class="admin-login__logo">Брама</p>
+    <h1 class="admin-login__title">Адміністрування</h1>
+
+    <form class="auth__form" id="login-form" novalidate>
+      <label class="field">
+        <span>Електронна пошта</span>
+        <input type="email" name="email" autocomplete="username" required autofocus>
+      </label>
+      <label class="field">
+        <span>Пароль</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <button class="btn btn--primary" type="submit">Увійти</button>
+    </form>
+
+    <p class="muted">Демо: <code>admin@hotel.ua</code>, пароль <code>admin12345</code>.</p>
+    <p class="muted"><a href="../">Повернутися на сайт готелю</a></p>
+  </main>
+
+  <script type="module" src="../js/admin/login.js"></script>
+</body>
+</html>

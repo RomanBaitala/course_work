@@ -5,6 +5,7 @@
  */
 
 import { api } from "./api.js";
+import { loginUrl } from "./session.js";
 import { state } from "./state.js";
 import {
   ROOM_TYPE_LABELS, addDays, escapeHtml, formatDate, formatMoney, formatNumber, plural, toast,
@@ -41,22 +42,22 @@ export function initCabinet() {
   els.list.addEventListener("click", onHistoryClick);
   els.list.addEventListener("submit", onExtendSubmit);
 
-  document.addEventListener("user:changed", loadCabinet);
   document.addEventListener("user:ready", loadCabinet);
   document.addEventListener("booking:created", loadCabinet);
 }
 
 async function loadCabinet() {
-  if (!state.user) return;
-  const id = state.user.id;
+  if (!state.user) {
+    window.location.replace(loginUrl());
+    return;
+  }
   try {
     const [user, loyalty, history, notifications] = await Promise.all([
-      api.get(`/users/${id}`),
-      api.get(`/users/${id}/loyalty`),
-      api.get(`/bookings/my/${id}`),
-      api.get(`/users/${id}/notifications`),
+      api.get("/users/me"),
+      api.get("/users/me/loyalty"),
+      api.get("/bookings/my"),
+      api.get("/users/me/notifications"),
     ]);
-    if (state.user?.id !== id) return; // гостя змінили, поки йшов запит
     Object.assign(state.user, user);
     bookings = history.sort((a, b) => b.check_in_date.localeCompare(a.check_in_date));
     renderLoyalty(loyalty);
@@ -147,7 +148,7 @@ async function onHistoryClick(e) {
     }
     cancelBtn.disabled = true;
     try {
-      const result = await api.patch(`/bookings/${cancelBtn.dataset.cancel}/cancel`, undefined, { guest_id: state.user.id });
+      const result = await api.patch(`/bookings/${cancelBtn.dataset.cancel}/cancel`);
       toast(result.refunded_bonus_points
         ? `Бронювання скасовано. На рахунок повернено ${formatNumber(result.refunded_bonus_points)} бонусів.`
         : "Бронювання скасовано.", "success");
@@ -186,7 +187,7 @@ async function onExtendSubmit(e) {
   const date = form.elements.new_check_out_date.value;
   form.querySelector("[type=submit]").disabled = true;
   try {
-    const b = await api.patch(`/bookings/${form.dataset.id}/extend`, { new_check_out_date: date }, { guest_id: state.user.id });
+    const b = await api.patch(`/bookings/${form.dataset.id}/extend`, { new_check_out_date: date });
     toast(`Проживання продовжено до ${formatDate(b.check_out_date)}. Нова сума: ${formatMoney(b.total_price)}.`, "success");
     document.dispatchEvent(new CustomEvent("booking:created"));
   } catch (err) {

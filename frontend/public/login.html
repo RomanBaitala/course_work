@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вхід — готель «Брама»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="login">
+  <a class="skip-link" href="#main">Перейти до змісту</a>
+
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="logo" href="./" aria-label="Готель «Брама», на головну">Брама</a>
+
+      <nav class="main-nav" aria-label="Основна навігація">
+        <a href="rooms.html" data-nav="rooms">Номери</a>
+        <a href="packages.html" data-nav="packages">Пакети</a>
+        <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
+      </nav>
+
+      <div class="account" id="account" aria-live="polite"></div>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Меню</button>
+    </div>
+    <nav class="mobile-nav container" id="mobile-nav" hidden aria-label="Мобільна навігація">
+      <a href="rooms.html" data-nav="rooms">Номери</a>
+      <a href="packages.html" data-nav="packages">Пакети</a>
+      <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="section">
+      <div class="container auth">
+        <div class="auth__card">
+        <h1 class="page-title">Вхід</h1>
+        <p class="muted">Увійдіть, щоб бронювати номери, бачити свої бронювання й бонуси.</p>
+
+        <form class="auth__form" id="login-form" novalidate>
+          <label class="field">
+            <span>Електронна пошта</span>
+            <input type="email" name="email" autocomplete="email" required autofocus>
+          </label>
+          <label class="field">
+            <span>Пароль</span>
+            <input type="password" name="password" autocomplete="current-password" required>
+          </label>
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+          <button class="btn btn--primary" type="submit">Увійти</button>
+        </form>
+
+        <p class="auth__switch">Немає акаунта? <a href="register.html" id="register-link">Зареєструватися</a></p>
+
+        <details class="auth__demo">
+          <summary>Демо-акаунти</summary>
+          <p>Гість: <code>ivan.petrenko@example.ua</code>, пароль <code>demo12345</code></p>
+          <p>Адміністратор: <code>admin@hotel.ua</code>, пароль <code>admin12345</code></p>
+        </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Готель «Брама», вул. Друкарська, Львів</p>
+      <p class="footer-links"><a href="admin/">Адміністрування</a><a href="/docs">REST API (Swagger)</a></p>
+    </div>
+  </footer>
+
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="js/pages/login.js"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@
  */
 
 import { api } from "./api.js";
+import { loginUrl } from "./session.js";
 import { state } from "./state.js";
 import {
   ROOM_TYPE_LABELS, addDays, escapeHtml, formatDate, formatMoney, formatNumber, isoDate, plural, toast,
@@ -42,7 +43,8 @@ export async function initBooking() {
 /** Відкриває форму для номера з каталогу з датами з форми пошуку. */
 export function openBooking(selectedRoom) {
   if (!state.user) {
-    toast("Оберіть гостя у шапці сайту, щоб забронювати номер.", "error");
+    // після входу користувача повернуть на цю ж сторінку з тими самими датами
+    window.location.href = loginUrl();
     return;
   }
   room = selectedRoom;
@@ -132,7 +134,6 @@ function requestBody() {
   const fd = new FormData(form);
   const isPackage = fd.get("mode") === "package";
   return {
-    guest_id: state.user.id,
     room_id: room.id,
     check_in_date: fd.get("check_in"),
     check_out_date: fd.get("check_out"),

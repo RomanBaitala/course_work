@@ -22,12 +22,7 @@
         <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
       </nav>
 
-      <label class="guest-switch">
-        <span class="guest-switch__label">Ви увійшли як</span>
-        <select id="current-user" aria-label="Обрати гостя">
-          <option value="">Завантаження…</option>
-        </select>
-      </label>
+      <div class="account" id="account" aria-live="polite"></div>
 
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Меню</button>
     </div>
@@ -42,7 +37,7 @@
     <section class="section" id="cabinet" aria-labelledby="cabinet-title">
       <div class="container">
         <h1 class="page-title" id="cabinet-title">Мій кабінет</h1>
-        <p class="section-lead">Бронювання, бонуси та сповіщення гостя, обраного в шапці сайту.</p>
+        <p class="section-lead">Ваші бронювання, бонуси та сповіщення.</p>
 
         <div class="cabinet">
           <div class="cabinet__side">

@@ -1,7 +1,10 @@
 /**
  * Тонка обгортка над REST API готелю.
  * Сторінку роздає той самий сервер FastAPI, тож запити йдуть на той самий origin.
+ * Якщо користувач увійшов, до запиту додається токен сесії.
  */
+
+import { clearToken, getToken } from "./session.js";
 
 const API_BASE = "/api/v1";
 
@@ -20,11 +23,22 @@ async function request(path, { method = "GET", body, query } = {}) {
     }
   }
 
+  const headers = {};
+  if (body) headers["Content-Type"] = "application/json";
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   const response = await fetch(url, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
+
+  if (response.status === 401 && token) {
+    // сесія завершилась (вихід на іншій вкладці, термін дії) — забуваємо токен
+    clearToken();
+    document.dispatchEvent(new CustomEvent("auth:expired"));
+  }
 
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {

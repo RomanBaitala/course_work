@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Реєстрація — готель «Брама»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="register">
+  <a class="skip-link" href="#main">Перейти до змісту</a>
+
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="logo" href="./" aria-label="Готель «Брама», на головну">Брама</a>
+
+      <nav class="main-nav" aria-label="Основна навігація">
+        <a href="rooms.html" data-nav="rooms">Номери</a>
+        <a href="packages.html" data-nav="packages">Пакети</a>
+        <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
+      </nav>
+
+      <div class="account" id="account" aria-live="polite"></div>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">Меню</button>
+    </div>
+    <nav class="mobile-nav container" id="mobile-nav" hidden aria-label="Мобільна навігація">
+      <a href="rooms.html" data-nav="rooms">Номери</a>
+      <a href="packages.html" data-nav="packages">Пакети</a>
+      <a href="cabinet.html" data-nav="cabinet">Мій кабінет</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="section">
+      <div class="container auth">
+        <div class="auth__card">
+        <h1 class="page-title">Реєстрація</h1>
+        <p class="muted">Акаунт гостя: бронювання онлайн, історія проживань і бонуси програми лояльності.</p>
+
+        <form class="auth__form" id="register-form" novalidate>
+          <label class="field">
+            <span>Ім'я та прізвище</span>
+            <input name="full_name" autocomplete="name" required autofocus>
+          </label>
+          <label class="field">
+            <span>Електронна пошта</span>
+            <input type="email" name="email" autocomplete="email" required>
+          </label>
+          <label class="field">
+            <span>Телефон <small class="muted">(необов'язково, для SMS про бронювання)</small></span>
+            <input type="tel" name="phone" autocomplete="tel" placeholder="+380…">
+          </label>
+          <label class="field">
+            <span>Пароль <small class="muted">(щонайменше 8 символів)</small></span>
+            <input type="password" name="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <label class="field">
+            <span>Пароль ще раз</span>
+            <input type="password" name="password_repeat" autocomplete="new-password" required>
+          </label>
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+          <button class="btn btn--primary" type="submit">Створити акаунт</button>
+        </form>
+
+        <p class="auth__switch">Вже є акаунт? <a href="login.html" id="login-link">Увійти</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Готель «Брама», вул. Друкарська, Львів</p>
+      <p class="footer-links"><a href="admin/">Адміністрування</a><a href="/docs">REST API (Swagger)</a></p>
+    </div>
+  </footer>
+
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="js/pages/register.js"></script>
+</body>
+</html>

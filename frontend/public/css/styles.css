@@ -116,13 +116,15 @@ a:hover { color: var(--brass); }
   text-underline-offset: 0.45em;
 }
 
-.guest-switch {
+.account {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: var(--step--1);
-  color: var(--muted);
+  gap: 1rem;
+  font-size: 0.95rem;
 }
+.account__link { color: var(--ink); font-weight: 500; text-decoration: none; }
+.account__link:hover { color: var(--brass); }
+.account__name { color: var(--green); }
 
 .nav-toggle {
   display: none;
@@ -186,6 +188,7 @@ input, select {
 .btn--danger:hover { background: #f6e9e6; color: var(--danger); }
 
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn--small { min-height: 2.1rem; padding: 0.25rem 0.75rem; font-size: var(--step--1); }
 .btn[hidden] { display: none; }
 
 /* ------------------------------------------------------------------ герой */
@@ -295,6 +298,18 @@ input, select {
 .category__price { font-weight: 600; }
 
 .section-links { max-width: 60ch; margin: 2.5rem 0 0; color: var(--muted); }
+
+/* ------------------------------------------------------- вхід і реєстрація */
+
+.auth { display: flex; justify-content: center; }
+.auth__card { width: min(100%, 26rem); }
+.auth__form { display: grid; gap: 1rem; margin: 1.75rem 0 1.25rem; }
+.auth__form .btn { width: 100%; }
+.auth__switch { margin: 0; }
+.auth__demo { margin-top: 2rem; padding: 0.9rem 1rem; border-radius: 8px; background: var(--stone); font-size: var(--step--1); }
+.auth__demo summary { cursor: pointer; font-weight: 600; }
+.auth__demo p { margin: 0.5rem 0 0; }
+.form-error[hidden] { display: none; }
 
 /* ---------------------------------------------------------------- секції */
 
@@ -699,10 +714,10 @@ input, select {
 /* ------------------------------------------------------------- адаптивність */
 
 @media (max-width: 860px) {
-  .main-nav, .guest-switch__label { display: none; }
+  .main-nav { display: none; }
   .header-row { gap: 0.75rem; }
-  .guest-switch { margin-left: auto; min-width: 0; }
-  .guest-switch select { max-width: 11rem; }
+  .account { margin-left: auto; gap: 0.75rem; }
+  .account a.btn--small { display: none; } /* «Зареєструватися» доступне зі сторінки входу */
   .nav-toggle { display: inline-flex; align-items: center; }
 
   .hero { padding-block: 2rem 3rem; }

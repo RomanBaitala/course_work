@@ -1,22 +1,12 @@
 /**
  * Спільне для всіх сторінок клієнтського сайту: шапка (активний пункт меню,
- * мобільне меню) і вибір гостя. Авторизації в проєкті немає — для демонстрації
- * гість обирається зі списку, вибір зберігається в браузері.
+ * мобільне меню) і стан входу — «Увійти» або ім'я користувача з кнопкою «Вийти».
  */
 
 import { api } from "./api.js";
+import { clearToken, getToken, loginUrl } from "./session.js";
 import { state } from "./state.js";
-import { escapeHtml, toast } from "./ui.js";
-
-const USER_KEY = "brama.currentUser";
-
-function readStoredUser() {
-  try { return localStorage.getItem(USER_KEY); } catch { return null; }
-}
-
-function storeUser(id) {
-  try { localStorage.setItem(USER_KEY, id); } catch { /* приватний режим браузера */ }
-}
+import { escapeHtml } from "./ui.js";
 
 function markActiveNav() {
   const page = document.body.dataset.page;
@@ -33,40 +23,50 @@ function initMobileNav() {
   });
 }
 
-async function initUserSwitch() {
-  const select = document.getElementById("current-user");
-  try {
-    state.users = (await api.get("/users"))
-      .filter((u) => u.role === "client")
-      .sort((a, b) => a.id.localeCompare(b.id));
-  } catch (e) {
-    select.innerHTML = `<option value="">Сервер недоступний</option>`;
-    toast(`Не вдалося завантажити гостей: ${e.message}`, "error");
+function renderAccount() {
+  const box = document.getElementById("account");
+  if (!state.user) {
+    box.innerHTML = `
+      <a class="account__link" href="${loginUrl()}">Увійти</a>
+      <a class="btn btn--small" href="register.html">Зареєструватися</a>`;
     return;
   }
+  const firstName = state.user.full_name.split(" ")[0];
+  box.innerHTML = `
+    ${state.user.role === "admin" ? `<a class="account__link" href="admin/">Адмінка</a>` : ""}
+    <a class="account__link account__name" href="cabinet.html" title="${escapeHtml(state.user.email)}">${escapeHtml(firstName)}</a>
+    <button class="btn btn--small" type="button" id="logout">Вийти</button>`;
+  document.getElementById("logout").addEventListener("click", logout);
+}
 
-  select.innerHTML = state.users
-    .map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.full_name)}</option>`)
-    .join("");
+async function logout() {
+  try { await api.post("/auth/logout"); } catch { /* токен уже недійсний — нічого страшного */ }
+  clearToken();
+  window.location.href = "./";
+}
 
-  const stored = readStoredUser();
-  state.user = state.users.find((u) => u.id === stored) || state.users[0] || null;
-  if (state.user) select.value = state.user.id;
-
-  select.addEventListener("change", () => {
-    state.user = state.users.find((u) => u.id === select.value) || null;
-    if (state.user) storeUser(state.user.id);
-    document.dispatchEvent(new CustomEvent("user:changed", { detail: state.user }));
-  });
+async function loadUser() {
+  if (!getToken()) return null;
+  try {
+    return await api.get("/users/me");
+  } catch {
+    return null; // недійсний токен api.js уже прибрав
+  }
 }
 
 /**
- * Ініціалізує шапку та гостя. Сторінка спершу підписується на події,
- * потім викликає initLayout() — після завантаження гостя прийде подія user:ready.
+ * Ініціалізує шапку й завантажує користувача. Сторінка спершу підписується на події,
+ * потім викликає initLayout() — після цього прийде подія user:ready.
  */
 export async function initLayout() {
   markActiveNav();
   initMobileNav();
-  await initUserSwitch();
+  state.user = await loadUser();
+  renderAccount();
+
+  document.addEventListener("auth:expired", () => {
+    state.user = null;
+    renderAccount();
+  });
   document.dispatchEvent(new CustomEvent("user:ready", { detail: state.user }));
 }
