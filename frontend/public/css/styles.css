@@ -637,7 +637,29 @@ input, select {
 
 .notes__list { display: grid; gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
 .notes__list li { padding-left: 0.85rem; border-left: 2px solid var(--line); }
-.note__subject { margin: 0 0 0.15rem; font-weight: 600; font-size: var(--step--1); }
+.note__meta { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.note__subject { margin: 0.1rem 0 0.15rem; font-weight: 600; font-size: var(--step--1); }
+.note__text { margin: 0; font-size: var(--step--1); color: var(--muted); }
+/* Колір смужки — як у статусу бронювання, до якого належить подія */
+.notes__list .note--booking_created,
+.notes__list .note--booking_extended { border-left-color: var(--brass); }
+.notes__list .note--booking_confirmed { border-left-color: var(--ok); }
+.notes__list .note--booking_checked_in { border-left-color: #24507a; }
+.notes__list .note--booking_cancelled { border-left-color: var(--danger); }
+.notes__list .notes__more { border-left: 0; padding-left: 0; }
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-button:hover { color: var(--brass); }
 
 .segmented--row { grid-template-columns: repeat(4, auto); justify-content: start; margin-bottom: 1.25rem; }
 .segmented--row button { padding-inline: 0.9rem; }

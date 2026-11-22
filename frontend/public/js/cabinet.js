@@ -56,7 +56,7 @@ async function loadCabinet() {
       api.get("/users/me"),
       api.get("/users/me/loyalty"),
       api.get("/bookings/my"),
-      api.get("/users/me/notifications"),
+      api.get("/users/me/notifications?limit=50"),
     ]);
     Object.assign(state.user, user);
     bookings = history.sort((a, b) => b.check_in_date.localeCompare(a.check_in_date));
@@ -196,12 +196,28 @@ async function onExtendSubmit(e) {
   }
 }
 
-function renderNotifications(list) {
-  els.notifications.innerHTML = list.length
-    ? list.slice(0, 6).map((n) => `
-      <li>
-        <p class="note__subject">${escapeHtml(n.subject)} <span class="muted">(${n.channel === "sms" ? "SMS" : "email"})</span></p>
-        <p class="muted">${escapeHtml(n.message)}</p>
+const NOTES_PAGE = 5;
+const CHANNEL_LABELS = { email: "лист", sms: "SMS" };
+const sentAtFormat = new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+
+function renderNotifications(list, shown = NOTES_PAGE) {
+  if (!list.length) {
+    els.notifications.innerHTML = `<li class="muted">Сповіщень поки немає. Вони з'являються після бронювання, підтвердження, заселення чи скасування.</li>`;
+    return;
+  }
+  const rest = list.length - shown;
+  els.notifications.innerHTML = list.slice(0, shown).map((n) => `
+      <li class="note note--${escapeHtml(n.event_type)}">
+        <p class="note__meta">
+          <time datetime="${escapeHtml(n.sent_at)}">${sentAtFormat.format(new Date(n.sent_at))}</time>,
+          ${n.channels.map((c) => CHANNEL_LABELS[c] || c).join(" і ")}
+        </p>
+        <p class="note__subject">${escapeHtml(n.subject)}</p>
+        <p class="note__text">${escapeHtml(n.message)}</p>
       </li>`).join("")
-    : `<li class="muted">Сповіщень поки немає. Вони з'являються після бронювання, підтвердження, заселення чи скасування.</li>`;
+    + (rest > 0
+      ? `<li class="notes__more"><button class="link-button" type="button">Показати ще ${Math.min(rest, NOTES_PAGE)}</button></li>`
+      : "");
+  els.notifications.querySelector(".notes__more button")
+    ?.addEventListener("click", () => renderNotifications(list, shown + NOTES_PAGE));
 }
