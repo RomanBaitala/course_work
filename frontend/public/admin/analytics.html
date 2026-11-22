@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Аналітика — адміністрування готелю «Брама»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body class="admin" data-page="analytics">
+  <a class="skip-link" href="#main">Перейти до змісту</a>
+
+  <aside class="admin-nav">
+    <a class="admin-nav__logo" href="./">Брама</a>
+    <p class="admin-nav__role">Адміністрування</p>
+    <nav aria-label="Розділи адміністрування">
+      <a href="./" data-nav="bookings">Бронювання</a>
+      <a href="rooms.html" data-nav="rooms">Номери і послуги</a>
+      <a href="analytics.html" data-nav="analytics">Аналітика</a>
+    </nav>
+    <a class="admin-nav__site" href="../">Сайт готелю</a>
+  </aside>
+
+  <main class="admin-main" id="main">
+    <header class="admin-head">
+      <h1 class="admin-title">Аналітика</h1>
+      <form class="period" id="period-form" aria-label="Період звіту">
+        <div class="segmented segmented--row" role="group" aria-label="Швидкий вибір періоду">
+          <button type="button" data-months="3" aria-pressed="false">3 міс.</button>
+          <button type="button" data-months="6" aria-pressed="true">6 міс.</button>
+          <button type="button" data-months="12" aria-pressed="false">12 міс.</button>
+        </div>
+        <label class="field"><span>З місяця</span><input type="month" name="from" required></label>
+        <label class="field"><span>По місяць</span><input type="month" name="to" required></label>
+        <button class="btn" type="submit">Показати</button>
+      </form>
+    </header>
+
+    <p class="form-error" id="report-error" hidden></p>
+
+    <section class="kpis" aria-label="Підсумки за період">
+      <div class="kpi"><span class="kpi__label">Виручка</span><strong class="kpi__value" id="kpi-revenue">–</strong></div>
+      <div class="kpi"><span class="kpi__label">Бронювань</span><strong class="kpi__value" id="kpi-bookings">–</strong></div>
+      <div class="kpi"><span class="kpi__label">Середній чек</span><strong class="kpi__value" id="kpi-avg">–</strong></div>
+      <div class="kpi"><span class="kpi__label">Завантаженість</span><strong class="kpi__value" id="kpi-occupancy">–</strong></div>
+    </section>
+    <p class="muted kpi-note">Враховано підтверджені, поточні й завершені бронювання. Виручка — за місяцем заїзду.</p>
+
+    <div class="report-grid">
+      <section class="panel" aria-labelledby="occ-title">
+        <h2 class="panel__title" id="occ-title">Завантаженість по місяцях, %</h2>
+        <p class="muted">Частка зайнятих ночей від усіх ночей номерного фонду.</p>
+        <div class="chart" id="occupancy-chart"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="rev-title">
+        <h2 class="panel__title" id="rev-title">Виручка по місяцях</h2>
+        <div class="legend" id="revenue-legend"></div>
+        <div class="chart" id="revenue-chart"></div>
+        <details class="data-table">
+          <summary>Дані таблицею</summary>
+          <div class="table-wrap"><table class="table table--compact" id="revenue-table"></table></div>
+        </details>
+      </section>
+
+      <section class="panel" aria-labelledby="cat-title">
+        <h2 class="panel__title" id="cat-title">Категорії номерів</h2>
+        <div class="bars" id="category-bars"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="room-title">
+        <h2 class="panel__title" id="room-title">Завантаженість номерів, %</h2>
+        <div class="bars" id="room-bars"></div>
+      </section>
+    </div>
+
+    <section class="panel panel--wide" aria-labelledby="clients-title">
+      <h2 class="panel__title" id="clients-title">Постійні клієнти</h2>
+      <p class="muted" id="clients-note"></p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col" class="num">№</th>
+              <th scope="col">Гість</th>
+              <th scope="col">Картка</th>
+              <th scope="col" class="num">Візитів</th>
+              <th scope="col" class="num">Ночей</th>
+              <th scope="col" class="num">Витрачено</th>
+              <th scope="col" class="num">Середній чек</th>
+              <th scope="col">Останній візит</th>
+            </tr>
+          </thead>
+          <tbody id="clients-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="chart-tip" id="chart-tip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="../js/admin/nav.js"></script>
+  <script type="module" src="../js/admin/analytics.js"></script>
+</body>
+</html>
