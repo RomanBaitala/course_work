@@ -1,0 +1,30 @@
+flowchart LR
+  ui[Веб-інтерфейс: сайт і адмінка] --> api[REST API / FastAPI routers]
+  api --> auth[AuthService: сесії та ролі]
+  api --> booking[BookingService — Facade]
+  api --> reports[ReportService: звіти]
+  api --> packages[Пакети проживання]
+  api --> factory[RoomFactory — Factory Method]
+  api --> repos[Repositories]
+
+  booking --> director[BookingDirector: збирає пакет]
+  director --> packages
+  director --> builder[BookingBuilder — Builder]
+  booking --> builder
+  booking --> extras[Ціна послуг — Decorator]
+  booking --> pricing[Тарифи — Strategy]
+  booking --> lifecycle[Життєвий цикл — State]
+  booking --> events[BookingEventManager — Observer]
+
+  events --> notifications[NotificationListener: лист / SMS]
+  events --> loyalty[LoyaltyBonusListener: бонуси й рівні]
+  events --> roomstatus[RoomStatusListener: статус номера]
+
+  auth --> repos
+  booking --> repos
+  reports --> repos
+  notifications --> repos
+  loyalty --> repos
+  roomstatus --> repos
+  repos --> factory
+  repos --> db[(SQLite)]
