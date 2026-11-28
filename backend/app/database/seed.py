@@ -233,15 +233,18 @@ def seed_database(manager: DatabaseManager = db_manager):
     # 5. Історія проживань за ~6 місяців — щоб звіти та графіки адміністратора мали дані
     history_count = _seed_history(
         manager, room_repo, user_repo, booking_repo, saved_rooms, services,
-        guests=[client_1, client_2] + _seed_extra_guests(user_repo),
+        guests=[client_1, client_2] + _seed_extra_guests(user_repo) + _seed_one_time_guests(user_repo),
         reserved=[booking_1, booking_2],
     )
     print(f"Створено {history_count + 2} бронювань.")
 
-    # 6. Сповіщення гостям про події цих бронювань
+    # 6. Рівні карток відповідають історії: стільки завершених проживань, скільки в демо-даних
+    _sync_loyalty_tiers(user_repo, booking_repo)
+
+    # 7. Сповіщення гостям про події цих бронювань
     print(f"Створено {_seed_notifications(manager, booking_repo)} сповіщень.")
 
-    # 7. Паролі демо-акаунтів
+    # 8. Паролі демо-акаунтів
     _set_demo_passwords(user_repo)
     print(f"Вхід адміністратора: admin@hotel.ua / {DEMO_ADMIN_PASSWORD}; клієнтів: <їхня пошта> / {DEMO_CLIENT_PASSWORD}")
 
@@ -266,19 +269,50 @@ def _set_demo_passwords(user_repo) -> None:
         user_repo.set_password_hash(user.id, _demo_hash(password))
 
 
-# Постійні клієнти (часто повертаються) та разові гості
+# Постійні клієнти (повертаються кілька разів за пів року). Останнє число — вага вибору гостя.
 EXTRA_GUESTS = [
-    ("usr-client-03", "Андрій Мельник", "andrii.melnyk@example.ua", LoyaltyTier.SILVER, 180.0, 8),
-    ("usr-client-04", "Наталія Бондар", "nataliia.bondar@example.ua", LoyaltyTier.STANDARD, 60.0, 5),
-    ("usr-client-05", "Сергій Ткаченко", "serhii.tkachenko@example.ua", LoyaltyTier.GOLD, 520.0, 7),
-    ("usr-client-06", "Ірина Шевчук", "iryna.shevchuk@example.ua", LoyaltyTier.STANDARD, 0.0, 3),
-    ("usr-client-07", "Оксана Кравець", "oksana.kravets@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
-    ("usr-client-08", "Дмитро Лисенко", "dmytro.lysenko@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
-    ("usr-client-09", "Юлія Мороз", "yuliia.moroz@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
-    ("usr-client-10", "Василь Гнатюк", "vasyl.hnatiuk@example.ua", LoyaltyTier.STANDARD, 0.0, 1),
+    ("usr-client-03", "Андрій Мельник", "andrii.melnyk@example.ua", LoyaltyTier.SILVER, 180.0, 1.2),
+    ("usr-client-04", "Наталія Бондар", "nataliia.bondar@example.ua", LoyaltyTier.STANDARD, 60.0, 0.8),
+    ("usr-client-05", "Сергій Ткаченко", "serhii.tkachenko@example.ua", LoyaltyTier.GOLD, 520.0, 1.4),
+    ("usr-client-06", "Ірина Шевчук", "iryna.shevchuk@example.ua", LoyaltyTier.STANDARD, 0.0, 0.6),
+    ("usr-client-07", "Оксана Кравець", "oksana.kravets@example.ua", LoyaltyTier.STANDARD, 0.0, 0.3),
+    ("usr-client-08", "Дмитро Лисенко", "dmytro.lysenko@example.ua", LoyaltyTier.STANDARD, 0.0, 0.3),
+    ("usr-client-09", "Юлія Мороз", "yuliia.moroz@example.ua", LoyaltyTier.STANDARD, 0.0, 0.3),
+    ("usr-client-10", "Василь Гнатюк", "vasyl.hnatiuk@example.ua", LoyaltyTier.STANDARD, 0.0, 0.3),
 ]
-# Ваги вибору для клієнтів client_1, client_2 (перші два) та EXTRA_GUESTS
-BASE_GUEST_WEIGHTS = [9, 6]
+# Ваги вибору для client_1 (Іван Петренко) і client_2 (Олена Коваленко)
+BASE_GUEST_WEIGHTS = [2.2, 1.6]
+
+# Разові гості: більшість відвідувачів готелю приїжджає один-два рази
+ONE_TIME_GUESTS = 70
+ONE_TIME_WEIGHT = 0.35
+_FIRST_NAMES = ["Олег", "Марія", "Тарас", "Анна", "Богдан", "Софія", "Максим", "Вікторія", "Назар", "Дарина",
+                "Остап", "Христина", "Ярослав", "Катерина", "Роман", "Ольга", "Віталій", "Леся", "Павло", "Іванна"]
+_LAST_NAMES = ["Савчук", "Кравчук", "Литвиненко", "Остапчук", "Гаврилюк", "Пономаренко", "Дячук", "Юрченко",
+               "Марчук", "Захарченко", "Ковальчук", "Руденко", "Поліщук", "Яковенко", "Мартинюк", "Семенко",
+               "Білик", "Тимошенко", "Олійник", "Ткачук"]
+_TRANSLIT = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
+                     ["a", "b", "v", "h", "g", "d", "e", "ie", "zh", "z", "y", "i", "i", "i", "k", "l", "m", "n", "o",
+                      "p", "r", "s", "t", "u", "f", "kh", "ts", "ch", "sh", "shch", "", "iu", "ia"]))
+
+
+def _translit(text: str) -> str:
+    return "".join(_TRANSLIT.get(ch, ch) for ch in text.lower())
+
+
+def _seed_one_time_guests(user_repo):
+    """Детерміновано генерує разових гостів зі звичайними іменами (без повторів)."""
+    rng = random.Random(7)
+    pairs = [(f, l) for f in _FIRST_NAMES for l in _LAST_NAMES]
+    rng.shuffle(pairs)
+    guests = []
+    for i, (first, last) in enumerate(pairs[:ONE_TIME_GUESTS], start=1):
+        guests.append(user_repo.save(User(
+            id=f"usr-guest-{i:03d}", full_name=f"{first} {last}",
+            email=f"{_translit(first)}.{_translit(last)}@example.ua", role=UserRole.CLIENT,
+            phone=f"+38067{rng.randint(1000000, 9999999)}",
+        )))
+    return guests
 
 
 def _seed_extra_guests(user_repo):
@@ -302,7 +336,11 @@ def _seed_history(manager, room_repo, user_repo, booking_repo, rooms, services, 
     rng = random.Random(42)
     today = date.today()
     weights = BASE_GUEST_WEIGHTS + [g[5] for g in EXTRA_GUESTS]
+    weights += [ONE_TIME_WEIGHT] * (len(guests) - len(weights))
     busy = {}
+    guest_busy = {}  # один гість не може жити у двох номерах одночасно
+    for b in reserved:
+        guest_busy.setdefault(b.guest.id, []).append((b.check_in_date, b.check_out_date))
     for b in reserved:
         busy.setdefault(b.room.id, []).append((b.check_in_date, b.check_out_date))
 
@@ -322,6 +360,11 @@ def _seed_history(manager, room_repo, user_repo, booking_repo, rooms, services, 
                 continue
 
             guest = rng.choices(guests, weights=weights)[0]
+            for _ in range(10):
+                if not any(check_in < end and check_out > start for start, end in guest_busy.get(guest.id, [])):
+                    break
+                guest = rng.choices(guests, weights=weights)[0]
+            guest_busy.setdefault(guest.id, []).append((check_in, check_out))
             chosen = [s for s in services if rng.random() < 0.3]
             quote = pricing.calculate_price(guest, room, check_in, check_out, chosen)
 
@@ -347,6 +390,22 @@ def _seed_history(manager, room_repo, user_repo, booking_repo, rooms, services, 
             if status == BookingStatus.CHECKED_IN:
                 room_repo.update_status(room.id, RoomStatus.OCCUPIED)
     return count
+
+
+def _sync_loyalty_tiers(user_repo, booking_repo) -> None:
+    """
+    Рівень картки рахується за тими самими порогами, що й у LoyaltyBonusListener
+    (Silver — 2, Gold — 5, Platinum — 10 завершених проживань), інакше в звіті про
+    постійних клієнтів гість з 25 візитами мав би картку Standard.
+    """
+    from app.domain.events import LoyaltyBonusListener
+
+    tiers = LoyaltyBonusListener(user_repo, booking_repo)
+    for user in user_repo.get_all():
+        if user.role != UserRole.CLIENT:
+            continue
+        user.loyalty_tier = tiers._calc_tier(LoyaltyTier.STANDARD, user.id)
+        user_repo.save(user)
 
 
 def _seed_notifications(manager, booking_repo) -> int:
