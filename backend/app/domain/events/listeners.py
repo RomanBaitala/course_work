@@ -50,7 +50,7 @@ class NotificationListener(BookingEventListener):
         BookingEventType.CREATED: ("Бронювання прийнято", "Номер {room}, {check_in} – {check_out}. До сплати {total}\u00a0грн. Чекайте на підтвердження від готелю."),
         BookingEventType.CONFIRMED: ("Бронювання підтверджено", "Номер {room} чекає на вас {check_in} з 14:00."),
         BookingEventType.CHECKED_IN: ("Ласкаво просимо!", "Ви заселилися в номер {room}. Виселення {check_out} до 12:00."),
-        BookingEventType.CHECKED_OUT: ("Дякуємо за візит", "Проживання в номері {room} завершено. Нараховано {earned} бонусів."),
+        BookingEventType.CHECKED_OUT: ("Дякуємо за візит", "Проживання в номері {room} завершено. Нараховано бонусів: {earned}."),
         BookingEventType.CANCELLED: ("Бронювання скасовано", "Бронювання номера {room} на {check_in} – {check_out} скасовано. Списані бонуси повернено на рахунок."),
         BookingEventType.EXTENDED: ("Проживання продовжено", "Номер {room}: нова дата виїзду {check_out}. До сплати {total}\u00a0грн."),
     }
@@ -68,7 +68,7 @@ class NotificationListener(BookingEventListener):
             check_in=b.check_in_date.strftime("%d.%m.%Y"),
             check_out=b.check_out_date.strftime("%d.%m.%Y"),
             total=f"{b.total_price:,.0f}".replace(",", "\u00a0"),  # нерозривний пробіл: «5 250 грн» не розривається
-            earned=f"{b.earned_bonus_points:g}",
+            earned=f"{b.earned_bonus_points:,.0f}".replace(",", "\u00a0"),  # як у кабінеті: ціле число
         )
         channels = [name for name, address in (("email", b.guest.email), ("sms", b.guest.phone)) if address]
         notification = Notification(
