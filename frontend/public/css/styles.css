@@ -750,6 +750,9 @@ body > main { flex: 1 0 auto; }
   .header-row { gap: 0.75rem; }
   .account { margin-left: auto; gap: 0.75rem; }
   .account a.btn--small { display: none; } /* «Зареєструватися» доступне зі сторінки входу */
+  /* Ім'я веде в кабінет, а «Адмінка» є в мобільному меню — у шапці лишається лише «Вийти» */
+  .account__name,
+  .account__admin { display: none; }
   .nav-toggle { display: inline-flex; align-items: center; }
 
   .hero { padding-block: 2rem 3rem; }

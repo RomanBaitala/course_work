@@ -23,8 +23,16 @@ function initMobileNav() {
   });
 }
 
+// На вузькому екрані «Адмінка» переїжджає в мобільне меню, бо в шапці для неї немає місця
+function renderMobileAdminLink(isAdmin) {
+  const nav = document.getElementById("mobile-nav");
+  nav.querySelector("[data-admin-link]")?.remove();
+  if (isAdmin) nav.insertAdjacentHTML("beforeend", `<a href="admin/" data-admin-link>Адмінка</a>`);
+}
+
 function renderAccount() {
   const box = document.getElementById("account");
+  renderMobileAdminLink(state.user?.role === "admin");
   if (!state.user) {
     box.innerHTML = `
       <a class="account__link" href="${loginUrl()}">Увійти</a>
@@ -33,7 +41,7 @@ function renderAccount() {
   }
   const firstName = state.user.full_name.split(" ")[0];
   box.innerHTML = `
-    ${state.user.role === "admin" ? `<a class="account__link" href="admin/">Адмінка</a>` : ""}
+    ${state.user.role === "admin" ? `<a class="account__link account__admin" href="admin/">Адмінка</a>` : ""}
     <a class="account__link account__name" href="cabinet.html" title="${escapeHtml(state.user.email)}">${escapeHtml(firstName)}</a>
     <button class="btn btn--small" type="button" id="logout">Вийти</button>`;
   document.getElementById("logout").addEventListener("click", logout);
