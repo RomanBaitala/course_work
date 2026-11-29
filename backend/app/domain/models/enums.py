@@ -12,6 +12,11 @@ class RoomType(str, Enum):
     STANDARD = "standard"    # Стандартний номер
     DELUXE = "deluxe"        # Номер підвищеного комфорту / Люкс
 
+    @property
+    def label(self) -> str:
+        """Назва категорії для довідника room_types і інтерфейсу."""
+        return {"economy": "Економ", "standard": "Стандарт", "deluxe": "Люкс"}[self.value]
+
 
 class RoomStatus(str, Enum):
     """Поточний експлуатаційний статус номера."""
@@ -33,6 +38,25 @@ class Amenity(str, Enum):
     WORK_DESK = "work_desk"
     MOUNTAIN_VIEW = "mountain_view"
     CITY_VIEW = "city_view"
+
+    @property
+    def label(self) -> str:
+        """Назва зручності для довідника amenities і інтерфейсу."""
+        return _AMENITY_LABELS[self.value]
+
+
+_AMENITY_LABELS = {
+    "wi_fi": "Wi-Fi",
+    "smart_tv": "Smart TV",
+    "air_conditioning": "Кондиціонер",
+    "balcony": "Балкон",
+    "mini_bar": "Мінібар",
+    "jacuzzi": "Джакузі",
+    "safe": "Сейф",
+    "work_desk": "Робочий стіл",
+    "mountain_view": "Вид на гори",
+    "city_view": "Вид на місто",
+}
 
 
 class UserRole(str, Enum):

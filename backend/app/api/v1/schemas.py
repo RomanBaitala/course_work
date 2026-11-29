@@ -30,6 +30,16 @@ class LoginRequest(BaseModel):
 
 # --- Room Schemas ---
 
+class DictionaryItem(BaseModel):
+    code: str
+    name: str
+
+
+class RoomDictionariesResponse(BaseModel):
+    room_types: List[DictionaryItem]
+    amenities: List[DictionaryItem]
+
+
 class RoomResponse(BaseModel):
     id: str
     room_number: str

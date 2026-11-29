@@ -4,6 +4,7 @@
 """
 
 from contextlib import contextmanager
+import json
 import os
 import sqlite3
 from typing import Generator
@@ -66,6 +67,20 @@ class DatabaseManager:
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         );
 
+        -- Довідники: категорії номерів і зручності (код, назва, порядок показу).
+        -- Їх заповнює init_db з переліків RoomType та Amenity, тож код і БД не розходяться.
+        CREATE TABLE IF NOT EXISTS room_types (
+            code TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS amenities (
+            code TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
         CREATE TABLE IF NOT EXISTS rooms (
             id TEXT PRIMARY KEY,
             room_number TEXT UNIQUE NOT NULL,
@@ -73,9 +88,18 @@ class DatabaseManager:
             base_price_per_night REAL NOT NULL,
             capacity INTEGER NOT NULL DEFAULT 2,
             description TEXT DEFAULT '',
-            amenities TEXT DEFAULT '[]',
             status TEXT NOT NULL DEFAULT 'available',
-            photo_urls TEXT DEFAULT '[]'
+            photo_urls TEXT DEFAULT '[]',
+            FOREIGN KEY (room_type) REFERENCES room_types(code) ON DELETE RESTRICT
+        );
+
+        -- Зручності номера (зв'язок «багато до багатьох» між rooms і amenities)
+        CREATE TABLE IF NOT EXISTS room_amenities (
+            room_id TEXT NOT NULL,
+            amenity_code TEXT NOT NULL,
+            PRIMARY KEY (room_id, amenity_code),
+            FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE,
+            FOREIGN KEY (amenity_code) REFERENCES amenities(code) ON DELETE RESTRICT
         );
 
         CREATE TABLE IF NOT EXISTS services (
@@ -141,6 +165,7 @@ class DatabaseManager:
         -- Індекси для швидкого пошуку та перевірки перетину дат
         CREATE INDEX IF NOT EXISTS idx_rooms_status ON rooms(status);
         CREATE INDEX IF NOT EXISTS idx_rooms_type ON rooms(room_type);
+        CREATE INDEX IF NOT EXISTS idx_room_amenities_amenity ON room_amenities(amenity_code);
         CREATE INDEX IF NOT EXISTS idx_bookings_dates ON bookings(room_id, check_in_date, check_out_date);
         CREATE INDEX IF NOT EXISTS idx_bookings_guest ON bookings(guest_id);
         CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, sent_at);
@@ -148,19 +173,48 @@ class DatabaseManager:
         """
         with self.connection() as conn:
             conn.executescript(schema_sql)
+            self._fill_dictionaries(conn)
             self._migrate(conn)
 
     @staticmethod
+    def _fill_dictionaries(conn: sqlite3.Connection) -> None:
+        """Записує довідники room_types і amenities з переліків (нові додаються, назви оновлюються)."""
+        from app.domain.models.enums import Amenity, RoomType
+
+        for table, items in (("room_types", list(RoomType)), ("amenities", list(Amenity))):
+            conn.executemany(
+                f"""
+                INSERT INTO {table} (code, name, sort_order) VALUES (?, ?, ?)
+                ON CONFLICT(code) DO UPDATE SET name = excluded.name, sort_order = excluded.sort_order;
+                """,
+                [(item.value, item.label, order) for order, item in enumerate(items, start=1)],
+            )
+
+    @staticmethod
     def _migrate(conn: sqlite3.Connection) -> None:
-        """Доповнює БД, створену попередніми версіями (колонка з хешем пароля)."""
+        """Доповнює БД, створену попередніми версіями."""
         columns = {row[1] for row in conn.execute("PRAGMA table_info(users);")}
         if "password_hash" not in columns:
             conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT '';")
 
+        # Раніше зручності зберігалися JSON-списком у rooms.amenities — переносимо їх у room_amenities
+        room_columns = {row[1] for row in conn.execute("PRAGMA table_info(rooms);")}
+        moved = conn.execute("SELECT COUNT(*) FROM room_amenities;").fetchone()[0]
+        if "amenities" in room_columns and not moved:
+            known = {row[0] for row in conn.execute("SELECT code FROM amenities;")}
+            for room_id, raw in conn.execute("SELECT id, amenities FROM rooms;").fetchall():
+                codes = [c for c in json.loads(raw or "[]") if c in known]
+                conn.executemany("INSERT OR IGNORE INTO room_amenities (room_id, amenity_code) VALUES (?, ?);",
+                                 [(room_id, c) for c in codes])
+
     def clear_all(self) -> None:
-        """Видаляє всі дані з таблиць (схема лишається). Порядок враховує зовнішні ключі."""
+        """
+        Видаляє всі дані з таблиць (схема лишається). Порядок враховує зовнішні ключі.
+        Довідники room_types і amenities не чистяться: це частина схеми, а не демо-дані.
+        """
         with self.connection() as conn:
-            for table in ("loyalty_transactions", "notifications", "sessions", "booking_services", "bookings", "services", "rooms", "users"):
+            for table in ("loyalty_transactions", "notifications", "sessions", "booking_services", "bookings",
+                          "services", "room_amenities", "rooms", "users"):
                 conn.execute(f"DELETE FROM {table};")
 
 

@@ -36,20 +36,8 @@ export function toast(message, kind = "info") {
   toastTimer = setTimeout(() => { el.hidden = true; }, 4000);
 }
 
-export const ROOM_TYPE_LABELS = { economy: "Економ", standard: "Стандарт", deluxe: "Люкс" };
-
-export const AMENITY_LABELS = {
-  wi_fi: "Wi-Fi",
-  smart_tv: "Smart TV",
-  air_conditioning: "Кондиціонер",
-  balcony: "Балкон",
-  mini_bar: "Мінібар",
-  jacuzzi: "Джакузі",
-  safe: "Сейф",
-  work_desk: "Робочий стіл",
-  mountain_view: "Вид на гори",
-  city_view: "Вид на місто",
-};
+// Назви категорій і зручностей беруться з довідників БД (див. dictionaries.js)
+export { AMENITY_LABELS, ROOM_TYPE_LABELS } from "./dictionaries.js";
 
 export function nightsBetween(checkIn, checkOut) {
   return Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000);

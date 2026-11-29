@@ -11,6 +11,7 @@ from contextlib import redirect_stdout
 from datetime import date, datetime, timedelta
 import io
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -49,7 +50,7 @@ from app.api.v1.packages import get_packages
 from app.api.v1.users import (
     get_my_loyalty, get_my_profile, get_user_bonus_history, get_user_loyalty, get_user_notifications,
 )
-from app.api.v1.rooms import get_room_by_id, get_rooms
+from app.api.v1.rooms import get_room_by_id, get_room_dictionaries, get_rooms
 from app.api.v1.schemas import (
     LoginRequest,
     RegisterRequest,
@@ -279,6 +280,37 @@ class TestHotelAPI(unittest.TestCase):
         delete_room(room.id)
         self.assertIsNone(self.room_repo.get_by_id(room.id))
 
+    def test_admin_replaces_room_amenities(self):
+        room = self.room_repo.get_by_number("102")
+        update_room(room.id, RoomUpsertRequest(
+            room_number="102", room_type="economy", base_price_per_night=room.base_price_per_night,
+            capacity=room.capacity, description=room.description,
+            amenities=["wi_fi", "balcony"], photo_urls=room.photo_urls,
+        ))
+        with db_manager.connection() as conn:
+            codes = {r[0] for r in conn.execute(
+                "SELECT amenity_code FROM room_amenities WHERE room_id = ?", (room.id,))}
+        self.assertEqual(codes, {"wi_fi", "balcony"})
+
+    def test_deleted_room_takes_its_amenities(self):
+        room = create_room(RoomUpsertRequest(room_number="403", room_type="deluxe"))
+        delete_room(room.id)
+        with db_manager.connection() as conn:
+            left = conn.execute("SELECT COUNT(*) FROM room_amenities WHERE room_id = ?", (room.id,)).fetchone()[0]
+        self.assertEqual(left, 0)
+
+    def test_room_dictionaries_come_from_db(self):
+        dictionaries = get_room_dictionaries()
+        self.assertEqual([t.code for t in dictionaries.room_types], ["economy", "standard", "deluxe"])
+        self.assertEqual(dictionaries.room_types[2].name, "Люкс")
+        self.assertEqual({a.code for a in dictionaries.amenities}, {a.value for a in Amenity})
+
+    def test_unknown_amenity_rejected_by_db(self):
+        room = self.room_repo.get_by_number("101")
+        with self.assertRaises(sqlite3.IntegrityError):
+            with db_manager.connection() as conn:
+                conn.execute("INSERT INTO room_amenities (room_id, amenity_code) VALUES (?, 'sauna')", (room.id,))
+
     def test_admin_updates_service_price(self):
         service = get_services()[0]
         updated = update_service(service.id, ServiceUpdateRequest(price=777.0))
@@ -365,7 +397,10 @@ class TestHotelAPI(unittest.TestCase):
 
     def test_bonus_payment_logged_as_spent(self):
         today = date.today()
-        before = get_my_profile(self.olena).bonus_points
+        # залишок у сіді залежить від дати запуску, тому задаємо його явно
+        self.user_repo.update_bonus_points("usr-client-02", 500.0)
+        self.olena = self.user_repo.get_by_id("usr-client-02")
+        before = 500.0
         booking = create_booking(CreateBookingRequest(
             room_id=self.room_repo.get_by_number("101").id,
             check_in_date=today + timedelta(days=120),

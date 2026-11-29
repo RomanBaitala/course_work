@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.api.v1.schemas import RoomResponse
+from app.api.v1.schemas import DictionaryItem, RoomDictionariesResponse, RoomResponse
 from app.domain.models.enums import Amenity, RoomStatus, RoomType
 from app.repositories import BookingRepository, RoomRepository
 
@@ -63,12 +63,9 @@ def get_rooms(
         min_price=min_price,
         max_price=max_price,
         min_capacity=capacity,
+        amenities=amenity if isinstance(amenity, list) else ([amenity] if amenity else None),
         only_available=only_available,
     )
-
-    if amenity:
-        wanted = amenity if isinstance(amenity, list) else [amenity]
-        rooms = [r for r in rooms if all(r.has_amenity(a) for a in wanted)]
 
     if check_in:
         rooms = [
@@ -77,6 +74,15 @@ def get_rooms(
             and booking_repo.is_room_available(r.id, check_in, check_out)
         ]
     return [_entity_to_response(r) for r in rooms]
+
+
+@router.get("/dictionaries", response_model=RoomDictionariesResponse, summary="Довідники категорій і зручностей")
+def get_room_dictionaries():
+    """Назви категорій номерів і зручностей з довідників room_types та amenities (для фільтрів і карток)."""
+    return RoomDictionariesResponse(
+        room_types=[DictionaryItem(**item) for item in room_repo.get_room_types()],
+        amenities=[DictionaryItem(**item) for item in room_repo.get_amenities()],
+    )
 
 
 @router.get("/{room_id}", response_model=RoomResponse, summary="Деталі конкретного номера за ID")
