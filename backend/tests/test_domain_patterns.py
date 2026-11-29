@@ -19,7 +19,7 @@ from app.domain.builders.booking_builder import (
     BookingBuilder,
     BookingDirector,
 )
-from app.domain.builders.packages import PACKAGES
+from app.domain.builders.packages import StayPackage
 from app.domain.factories.room_factory import (
     DeluxeRoom,
     DeluxeRoomFactory,
@@ -192,15 +192,21 @@ class TestBookingBuilder(unittest.TestCase):
 
     def make_services(self):
         return [
-            AdditionalService(name="Сніданок", service_type=ServiceType.MEAL, price=250.0),
-            AdditionalService(name="Трансфер", service_type=ServiceType.TRANSFER, price=500.0),
-            AdditionalService(name="SPA", service_type=ServiceType.SPA, price=700.0),
-            AdditionalService(name="Прибирання", service_type=ServiceType.CLEANING, price=350.0),
+            AdditionalService(id="meal", name="Сніданок", service_type=ServiceType.MEAL, price=250.0),
+            AdditionalService(id="transfer", name="Трансфер", service_type=ServiceType.TRANSFER, price=500.0),
+            AdditionalService(id="spa", name="SPA", service_type=ServiceType.SPA, price=700.0),
+            AdditionalService(id="cleaning", name="Прибирання", service_type=ServiceType.CLEANING, price=350.0),
         ]
 
-    def test_director_builds_package_services_by_type(self):
+    ROMANTIC = StayPackage("romantic", "Романтичний вікенд", "", ("meal", "spa"),
+                           frozenset({RoomType.STANDARD, RoomType.DELUXE}), min_nights=2)
+    BUSINESS = StayPackage("business", "Бізнес-поїздка", "", ("meal", "transfer"), frozenset(RoomType))
+    VIP = StayPackage("vip", "VIP", "", ("meal", "transfer", "spa", "cleaning"),
+                      frozenset({RoomType.DELUXE}), min_nights=2)
+
+    def test_director_builds_package_services(self):
         builder = BookingDirector.construct_package(
-            self.builder, PACKAGES["romantic"], self.guest, self.room,
+            self.builder, self.ROMANTIC, self.guest, self.room,
             self.today, self.tomorrow, self.make_services(),
         )
         booking = builder.build()
@@ -210,22 +216,22 @@ class TestBookingBuilder(unittest.TestCase):
         # VIP — лише Люкс, а self.room — Стандарт
         with self.assertRaises(BookingBuildError):
             BookingDirector.construct_package(
-                self.builder, PACKAGES["vip"], self.guest, self.room,
+                self.builder, self.VIP, self.guest, self.room,
                 self.today, self.tomorrow, self.make_services(),
             )
 
     def test_package_min_nights(self):
         with self.assertRaises(BookingBuildError):
             BookingDirector.construct_package(
-                self.builder, PACKAGES["romantic"], self.guest, self.room,
+                self.builder, self.ROMANTIC, self.guest, self.room,
                 self.today, self.today + timedelta(days=1), self.make_services(),
             )
 
-    def test_package_requires_all_service_types(self):
+    def test_package_requires_all_its_services(self):
         only_meal = [s for s in self.make_services() if s.service_type == ServiceType.MEAL]
         with self.assertRaises(BookingBuildError):
             BookingDirector.construct_package(
-                self.builder, PACKAGES["business"], self.guest, self.room,
+                self.builder, self.BUSINESS, self.guest, self.room,
                 self.today, self.tomorrow, only_meal,
             )
 

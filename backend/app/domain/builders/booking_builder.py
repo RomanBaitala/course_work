@@ -190,7 +190,7 @@ class BookingDirector:
     ) -> BookingBuilder:
         """
         Налаштовує будівельник під готовий пакет проживання: перевіряє умови пакета
-        (категорія номера, мінімум ночей) і додає по одній послузі кожного типу пакета.
+        (категорія номера, мінімум ночей) і додає послуги, що входять у пакет.
 
         Повертає налаштований builder, а не готове бронювання: вартість рахує
         модуль ціноутворення і передає через set_pricing() перед build().
@@ -201,17 +201,15 @@ class BookingDirector:
         if (check_out - check_in).days < package.min_nights:
             raise BookingBuildError(f"Пакет «{package.title}» бронюється мінімум на {package.min_nights} ноч.")
 
-        by_type = {}
-        for service in available_services:
-            by_type.setdefault(service.service_type, service)
-        missing = [t.value for t in package.service_types if t not in by_type]
+        by_id = {service.id: service for service in available_services}
+        missing = [service_id for service_id in package.service_ids if service_id not in by_id]
         if missing:
-            raise BookingBuildError(f"Для пакета «{package.title}» немає послуг типу: {', '.join(missing)}.")
+            raise BookingBuildError(f"Послуги пакета «{package.title}» зараз недоступні: {', '.join(missing)}.")
 
         return (
             builder.reset()
             .set_guest(guest)
             .set_room(room)
             .set_dates(check_in, check_out)
-            .add_services(by_type[t] for t in package.service_types)
+            .add_services(by_id[service_id] for service_id in package.service_ids)
         )

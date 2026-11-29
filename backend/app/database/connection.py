@@ -110,6 +110,30 @@ class DatabaseManager:
             description TEXT DEFAULT ''
         );
 
+        -- Готові пакети проживання: умови пакета, послуги, що до нього входять, і дозволені категорії номерів
+        CREATE TABLE IF NOT EXISTS service_packages (
+            code TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            min_nights INTEGER NOT NULL DEFAULT 1 CHECK (min_nights >= 1)
+        );
+
+        CREATE TABLE IF NOT EXISTS package_services (
+            package_code TEXT NOT NULL,
+            service_id TEXT NOT NULL,
+            PRIMARY KEY (package_code, service_id),
+            FOREIGN KEY (package_code) REFERENCES service_packages(code) ON DELETE CASCADE,
+            FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE RESTRICT
+        );
+
+        CREATE TABLE IF NOT EXISTS package_room_types (
+            package_code TEXT NOT NULL,
+            room_type TEXT NOT NULL,
+            PRIMARY KEY (package_code, room_type),
+            FOREIGN KEY (package_code) REFERENCES service_packages(code) ON DELETE CASCADE,
+            FOREIGN KEY (room_type) REFERENCES room_types(code) ON DELETE RESTRICT
+        );
+
         CREATE TABLE IF NOT EXISTS bookings (
             id TEXT PRIMARY KEY,
             guest_id TEXT NOT NULL,
@@ -214,6 +238,7 @@ class DatabaseManager:
         """
         with self.connection() as conn:
             for table in ("loyalty_transactions", "notifications", "sessions", "booking_services", "bookings",
+                          "package_room_types", "package_services", "service_packages",
                           "services", "room_amenities", "rooms", "users"):
                 conn.execute(f"DELETE FROM {table};")
 

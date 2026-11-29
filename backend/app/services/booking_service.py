@@ -24,7 +24,7 @@ from typing import Iterable, List, Optional, Tuple
 
 from app.domain.booking import BookingLifecycle, InvalidStateTransitionError
 from app.domain.builders.booking_builder import BookingBuildError, BookingBuilder, BookingDirector
-from app.domain.builders.packages import PACKAGES, StayPackage
+from app.domain.builders.packages import StayPackage
 from app.domain.events import (
     BookingEvent,
     BookingEventManager,
@@ -93,13 +93,14 @@ class BookingService:
     }
 
     def __init__(self, user_repo, room_repo, service_repo, booking_repo, events: BookingEventManager,
-                 ledger=None):
+                 ledger=None, package_repo=None):
         self.users = user_repo
         self.rooms = room_repo
         self.services = service_repo
         self.bookings = booking_repo
         self.events = events
         self.ledger = ledger  # журнал бонусів (loyalty_transactions); None — не вести
+        self.packages = package_repo  # готові пакети проживання (service_packages)
 
     # --------------------------------------------------------- завантаження ---
 
@@ -125,16 +126,17 @@ class BookingService:
         return result
 
     def _get_package(self, code: str) -> StayPackage:
-        package = PACKAGES.get(code)
+        package = self.packages.get_by_code(code) if self.packages else None
         if not package:
-            raise NotFoundError(f"Пакет '{code}' не знайдено. Доступні: {list(PACKAGES)}.")
+            available = self.packages.codes() if self.packages else []
+            raise NotFoundError(f"Пакет '{code}' не знайдено. Доступні: {available}.")
         return package
 
     def _prepare_builder(self, guest: User, room: Room, check_in: date, check_out: date,
                          service_ids: Iterable[str], package_code: Optional[str]) -> BookingBuilder:
         """
-        Налаштовує Builder: для пакета — через BookingDirector (послуги пакета
-        підбираються з БД за типом), інакше — з послуг, обраних гостем.
+        Налаштовує Builder: для пакета — через BookingDirector (склад пакета з БД),
+        інакше — з послуг, обраних гостем.
         """
         if check_out <= check_in:
             raise BookingError("Дата виїзду повинна бути пізнішою за дату заїзду.")
@@ -343,8 +345,8 @@ def create_booking_service(manager=None) -> BookingService:
     """
     from app.database.connection import db_manager
     from app.repositories import (
-        BookingRepository, LoyaltyTransactionRepository, NotificationRepository, RoomRepository,
-        ServiceRepository, UserRepository,
+        BookingRepository, LoyaltyTransactionRepository, NotificationRepository, PackageRepository,
+        RoomRepository, ServiceRepository, UserRepository,
     )
 
     manager = manager or db_manager
@@ -353,7 +355,7 @@ def create_booking_service(manager=None) -> BookingService:
 
     events = BookingEventManager()
     ledger = LoyaltyTransactionRepository(manager)
-    service = BookingService(users, rooms, services, bookings, events, ledger)
+    service = BookingService(users, rooms, services, bookings, events, ledger, PackageRepository(manager))
 
     service.notifier = NotificationListener(NotificationRepository(manager))
     events.subscribe(service.notifier)  # усі події

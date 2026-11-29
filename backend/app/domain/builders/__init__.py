@@ -5,13 +5,11 @@ from .booking_builder import (
     BookingBuilder,
     BookingDirector,
 )
-from .packages import PACKAGES, StayPackage, list_packages
+from .packages import StayPackage
 
 __all__ = [
     "BookingBuilder",
     "BookingDirector",
     "BookingBuildError",
     "StayPackage",
-    "PACKAGES",
-    "list_packages",
 ]

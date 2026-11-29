@@ -5,6 +5,7 @@
 
 from datetime import date, timedelta
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -14,6 +15,7 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from app.database.connection import DatabaseManager
+from app.domain.builders.packages import StayPackage
 from app.domain.factories.room_factory import RoomFactoryProvider
 from app.domain.models.entities import AdditionalService, User
 from app.domain.models.enums import BookingStatus, LoyaltyTier, RoomStatus, RoomType, ServiceType
@@ -45,6 +47,11 @@ class TestBookingService(unittest.TestCase):
         self.room = self.rooms.save(RoomFactoryProvider.create_room(RoomType.STANDARD, "201", base_price=1000.0))
         self.service.services.save(AdditionalService(id="breakfast", name="Сніданок",
                                                      service_type=ServiceType.MEAL, price=200.0))
+        self.service.services.save(AdditionalService(id="spa", name="SPA", service_type=ServiceType.SPA, price=700.0))
+        self.service.packages.save(StayPackage("romantic", "Романтичний вікенд", "", ("breakfast", "spa"),
+                                               frozenset({RoomType.STANDARD, RoomType.DELUXE}), min_nights=2))
+        self.service.packages.save(StayPackage("vip", "VIP", "", ("breakfast", "spa"),
+                                               frozenset({RoomType.DELUXE}), min_nights=2))
 
     def tearDown(self):
         os.remove(self.db_path)
@@ -184,7 +191,6 @@ class TestBookingService(unittest.TestCase):
     # --------------------------------------------------------------- пакети ---
 
     def test_booking_by_package_uses_package_services(self):
-        self.service.services.save(AdditionalService(id="spa", name="SPA", service_type=ServiceType.SPA, price=700.0))
         b = self.book(nights=2, package_code="romantic")
         self.assertEqual({s.id for s in b.services}, {"breakfast", "spa"})
         self.assertEqual(b.total_price, 3100.0)  # 2 × 1000 + сніданок 2 × 200 + SPA 700
@@ -196,6 +202,23 @@ class TestBookingService(unittest.TestCase):
     def test_unknown_package(self):
         with self.assertRaises(NotFoundError):
             self.book(package_code="no-such")
+
+    def test_package_stored_with_services_and_room_types(self):
+        package = self.service.packages.get_by_code("romantic")
+        self.assertEqual(package.service_ids, ("breakfast", "spa"))
+        self.assertEqual(package.room_types, frozenset({RoomType.STANDARD, RoomType.DELUXE}))
+        self.assertEqual(self.service.packages.codes(), ["romantic", "vip"])
+
+    def test_package_change_applies_to_new_bookings(self):
+        self.service.packages.save(StayPackage("romantic", "Романтичний вікенд", "", ("breakfast",),
+                                               frozenset({RoomType.STANDARD}), min_nights=1))
+        b = self.book(nights=1, package_code="romantic")
+        self.assertEqual([s.id for s in b.services], ["breakfast"])
+
+    def test_package_cannot_reference_missing_service(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.service.packages.save(StayPackage("broken", "Без послуги", "", ("no-such-service",),
+                                                   frozenset({RoomType.STANDARD})))
 
 
 if __name__ == "__main__":

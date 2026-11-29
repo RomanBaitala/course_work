@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 from app.core.security import hash_password
 from app.database.connection import DatabaseManager, db_manager
+from app.domain.builders.packages import StayPackage
 from app.domain.factories.room_factory import RoomFactoryProvider
 from app.domain.models.entities import AdditionalService, Booking, User
 from app.domain.models.enums import (
@@ -27,6 +28,7 @@ from app.domain.models.enums import (
 )
 from app.repositories import (
     BookingRepository,
+    PackageRepository,
     RoomRepository,
     ServiceRepository,
     UserRepository,
@@ -115,6 +117,35 @@ def seed_database(manager: DatabaseManager = db_manager):
     ]
     for s in services:
         service_repo.save(s)
+
+    # 2a. Готові пакети проживання (склад і умови зберігаються в БД)
+    package_repo = PackageRepository(manager)
+    for package in (
+        StayPackage(
+            code="romantic",
+            title="Романтичний вікенд",
+            description="Сніданок щоранку та SPA-програма для двох у номері категорії Стандарт або Люкс.",
+            service_ids=("srv-meal-01", "srv-spa-01"),
+            room_types=frozenset({RoomType.STANDARD, RoomType.DELUXE}),
+            min_nights=2,
+        ),
+        StayPackage(
+            code="business",
+            title="Бізнес-поїздка",
+            description="Сніданок і трансфер з/до вокзалу чи аеропорту — для будь-якого номера.",
+            service_ids=("srv-meal-01", "srv-transfer-01"),
+            room_types=frozenset(RoomType),
+        ),
+        StayPackage(
+            code="vip",
+            title="VIP",
+            description="Повний набір: сніданок, трансфер, SPA та експрес-хімчистка одягу — лише в Люксі.",
+            service_ids=("srv-meal-01", "srv-transfer-01", "srv-spa-01", "srv-cleaning-01"),
+            room_types=frozenset({RoomType.DELUXE}),
+            min_nights=2,
+        ),
+    ):
+        package_repo.save(package)
 
     # 3. Створюємо номерний фонд через фабрику
     print("Створення номерного фонду...")
