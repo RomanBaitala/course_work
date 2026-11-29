@@ -33,7 +33,8 @@ from app.domain.events import (
     NotificationListener,
     RoomStatusListener,
 )
-from app.domain.models.entities import AdditionalService, Booking, Room, User
+from app.domain.models.entities import AdditionalService, BonusTransaction, Booking, Room, User
+from app.domain.models.enums import BonusOperation
 from app.domain.pricing.pricing_strategy import PricingCalculatorContext, select_pricing_strategy
 from app.domain.pricing.service_decorator import build_priced_stay
 
@@ -91,12 +92,14 @@ class BookingService:
         "cancel": BookingEventType.CANCELLED,
     }
 
-    def __init__(self, user_repo, room_repo, service_repo, booking_repo, events: BookingEventManager):
+    def __init__(self, user_repo, room_repo, service_repo, booking_repo, events: BookingEventManager,
+                 ledger=None):
         self.users = user_repo
         self.rooms = room_repo
         self.services = service_repo
         self.bookings = booking_repo
         self.events = events
+        self.ledger = ledger  # журнал бонусів (loyalty_transactions); None — не вести
 
     # --------------------------------------------------------- завантаження ---
 
@@ -252,6 +255,11 @@ class BookingService:
         if quote.bonus_used:
             guest.deduct_bonus_points(quote.bonus_used)
             self.users.update_bonus_points(guest.id, guest.bonus_points)
+            if self.ledger is not None:
+                self.ledger.add(BonusTransaction(
+                    user_id=guest.id, booking_id=booking.id, operation=BonusOperation.SPENT,
+                    points=-quote.bonus_used, balance_after=guest.bonus_points, created_at=booking.created_at,
+                ))
 
         self._publish(BookingEventType.CREATED, booking)
         return booking
@@ -335,7 +343,8 @@ def create_booking_service(manager=None) -> BookingService:
     """
     from app.database.connection import db_manager
     from app.repositories import (
-        BookingRepository, NotificationRepository, RoomRepository, ServiceRepository, UserRepository,
+        BookingRepository, LoyaltyTransactionRepository, NotificationRepository, RoomRepository,
+        ServiceRepository, UserRepository,
     )
 
     manager = manager or db_manager
@@ -343,11 +352,12 @@ def create_booking_service(manager=None) -> BookingService:
     bookings = BookingRepository(manager, users, rooms, services)
 
     events = BookingEventManager()
-    service = BookingService(users, rooms, services, bookings, events)
+    ledger = LoyaltyTransactionRepository(manager)
+    service = BookingService(users, rooms, services, bookings, events, ledger)
 
     service.notifier = NotificationListener(NotificationRepository(manager))
     events.subscribe(service.notifier)  # усі події
-    loyalty = LoyaltyBonusListener(users, bookings)
+    loyalty = LoyaltyBonusListener(users, bookings, ledger=ledger)
     events.subscribe(loyalty, BookingEventType.CHECKED_OUT)
     events.subscribe(loyalty, BookingEventType.CANCELLED)
     room_status = RoomStatusListener(rooms)

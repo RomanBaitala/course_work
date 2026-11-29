@@ -46,7 +46,9 @@ from app.api.v1.bookings import (
 from app.api.deps import current_user, require_admin
 from app.api.v1.auth import login, logout, me, register
 from app.api.v1.packages import get_packages
-from app.api.v1.users import get_my_loyalty, get_my_profile, get_user_loyalty, get_user_notifications
+from app.api.v1.users import (
+    get_my_loyalty, get_my_profile, get_user_bonus_history, get_user_loyalty, get_user_notifications,
+)
 from app.api.v1.rooms import get_room_by_id, get_rooms
 from app.api.v1.schemas import (
     LoginRequest,
@@ -355,6 +357,28 @@ class TestHotelAPI(unittest.TestCase):
         self.assertLessEqual(times[0], datetime.now())
         subjects = {n.subject for n in notes}
         self.assertTrue({"Бронювання прийнято", "Бронювання підтверджено", "Дякуємо за візит"} <= subjects)
+
+    def test_seed_bonus_history_matches_balance(self):
+        history = get_user_bonus_history("usr-client-01")
+        self.assertTrue({"earned", "spent"} <= {t.operation for t in history})
+        self.assertEqual(history[0].balance_after, get_my_profile(self.ivan).bonus_points)
+
+    def test_bonus_payment_logged_as_spent(self):
+        today = date.today()
+        before = get_my_profile(self.olena).bonus_points
+        booking = create_booking(CreateBookingRequest(
+            room_id=self.room_repo.get_by_number("101").id,
+            check_in_date=today + timedelta(days=120),
+            check_out_date=today + timedelta(days=122),
+            use_bonus_points=100.0,
+        ), self.olena)
+        latest = get_user_bonus_history("usr-client-02", limit=1)[0]
+        self.assertEqual((latest.operation, latest.points, latest.booking_id), ("spent", -100.0, booking.id))
+        self.assertEqual(latest.balance_after, round(before - 100.0, 2))
+
+        cancel_booking(booking.id, self.olena)
+        refund = get_user_bonus_history("usr-client-02", limit=1)[0]
+        self.assertEqual((refund.operation, refund.points, refund.balance_after), ("refunded", 100.0, before))
 
     # ------------------------------------------------------------ вхід і реєстрація ---
 

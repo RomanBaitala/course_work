@@ -1,7 +1,7 @@
 /**
  * Особистий кабінет гостя: картка лояльності, історія бронювань із діями
  * (скасувати / продовжити — лише якщо їх дозволяє статус, поле allowed_actions)
- * та сповіщення, які надіслав сервер.
+ * рух бонусів (журнал нарахувань і списань) та сповіщення, які надіслав сервер.
  */
 
 import { api } from "./api.js";
@@ -30,6 +30,7 @@ export function initCabinet() {
   els.tabs = document.getElementById("history-tabs");
   els.list = document.getElementById("history-list");
   els.notifications = document.getElementById("notifications-list");
+  els.ledger = document.getElementById("bonus-history");
 
   els.tabs.addEventListener("click", (e) => {
     const button = e.target.closest("button[data-filter]");
@@ -52,17 +53,19 @@ async function loadCabinet() {
     return;
   }
   try {
-    const [user, loyalty, history, notifications] = await Promise.all([
+    const [user, loyalty, history, notifications, ledger] = await Promise.all([
       api.get("/users/me"),
       api.get("/users/me/loyalty"),
       api.get("/bookings/my"),
       api.get("/users/me/notifications?limit=50"),
+      api.get("/users/me/bonus-history?limit=50"),
     ]);
     Object.assign(state.user, user);
     bookings = history.sort((a, b) => b.check_in_date.localeCompare(a.check_in_date));
     renderLoyalty(loyalty);
     renderHistory();
     renderNotifications(notifications);
+    renderLedger(ledger);
   } catch (e) {
     els.list.innerHTML = `<p class="empty">Не вдалося завантажити кабінет: ${escapeHtml(e.message)}</p>`;
   }
@@ -220,4 +223,33 @@ function renderNotifications(list, shown = NOTES_PAGE) {
       : "");
   els.notifications.querySelector(".notes__more button")
     ?.addEventListener("click", () => renderNotifications(list, shown + NOTES_PAGE));
+}
+
+const LEDGER_PAGE = 5;
+const OPERATION_LABELS = { earned: "Кешбек", spent: "Оплата бронювання", refunded: "Повернення після скасування" };
+const ledgerDateFormat = new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long", year: "numeric" });
+
+function renderLedger(list, shown = LEDGER_PAGE) {
+  if (!list.length) {
+    els.ledger.innerHTML = `<li class="muted">Операцій з бонусами ще не було. Кешбек нараховується після виселення.</li>`;
+    return;
+  }
+  const rooms = Object.fromEntries(bookings.map((b) => [b.id, b.room.room_number]));
+  const rest = list.length - shown;
+  els.ledger.innerHTML = list.slice(0, shown).map((t) => {
+    const room = rooms[t.booking_id] ? `, номер ${escapeHtml(rooms[t.booking_id])}` : "";
+    const sign = t.points > 0 ? "+" : "\u2212";
+    return `
+      <li class="ledger__item">
+        <p class="ledger__what">${OPERATION_LABELS[t.operation] || escapeHtml(t.operation)}${room}</p>
+        <p class="ledger__points ledger__points--${escapeHtml(t.operation)}">${sign}${formatNumber(Math.abs(t.points))}</p>
+        <p class="ledger__meta"><time datetime="${escapeHtml(t.created_at)}">${ledgerDateFormat.format(new Date(t.created_at))}</time></p>
+        <p class="ledger__meta ledger__balance">залишок ${formatNumber(t.balance_after)}</p>
+      </li>`;
+  }).join("")
+    + (rest > 0
+      ? `<li class="ledger__more"><button class="link-button" type="button">Показати ще ${Math.min(rest, LEDGER_PAGE)}</button></li>`
+      : "");
+  els.ledger.querySelector(".ledger__more button")
+    ?.addEventListener("click", () => renderLedger(list, shown + LEDGER_PAGE));
 }

@@ -389,6 +389,7 @@ classDiagram
   class LoyaltyBonusListener {
     +user_repo
     +booking_repo
+    +ledger: BonusLedger
     +update(event)
   }
   class RoomStatusListener {

@@ -241,10 +241,13 @@ def seed_database(manager: DatabaseManager = db_manager):
     # 6. Рівні карток відповідають історії: стільки завершених проживань, скільки в демо-даних
     _sync_loyalty_tiers(user_repo, booking_repo)
 
-    # 7. Сповіщення гостям про події цих бронювань
+    # 7. Журнал бонусів: нарахування, списання й повернення за історією; баланс дорівнює сумі журналу
+    print(f"Створено {_seed_bonus_ledger(manager, user_repo, booking_repo)} операцій з бонусами.")
+
+    # 8. Сповіщення гостям про події цих бронювань
     print(f"Створено {_seed_notifications(manager, booking_repo)} сповіщень.")
 
-    # 8. Паролі демо-акаунтів
+    # 9. Паролі демо-акаунтів
     _set_demo_passwords(user_repo)
     print(f"Вхід адміністратора: admin@hotel.ua / {DEMO_ADMIN_PASSWORD}; клієнтів: <їхня пошта> / {DEMO_CLIENT_PASSWORD}")
 
@@ -406,6 +409,67 @@ def _sync_loyalty_tiers(user_repo, booking_repo) -> None:
             continue
         user.loyalty_tier = tiers._calc_tier(LoyaltyTier.STANDARD, user.id)
         user_repo.save(user)
+
+
+def _seed_bonus_ledger(manager, user_repo, booking_repo) -> int:
+    """
+    Відтворює бонусний рахунок кожного клієнта в хронологічному порядку:
+    кешбек у день виселення, повернення наступного дня після скасування, а постійні
+    гості частину нових бронювань оплачують накопиченими бонусами (до 30 % суми).
+    Сума такого бронювання та кешбек з нього зменшуються, як і в BookingService.
+    Баланс клієнта дорівнює останньому залишку в журналі, тож картка й історія сходяться.
+    """
+    from app.domain.models.entities import BonusTransaction
+    from app.domain.models.enums import BonusOperation as Op
+    from app.repositories import LoyaltyTransactionRepository
+
+    rng = random.Random(11)
+    now = datetime.now()
+    timeline = {}
+    for b in booking_repo.get_all():
+        events = timeline.setdefault(b.guest.id, [])
+        events.append((b.created_at, "create", b))
+        if b.status == BookingStatus.CANCELLED:
+            events.append((b.created_at + timedelta(days=1), "cancel", b))
+        elif b.status == BookingStatus.CHECKED_OUT:
+            events.append((min(datetime.combine(b.check_out_date, time(12, 0)), now), "check_out", b))
+
+    ledger, repriced = [], []
+    for user in user_repo.get_all():
+        if user.role != UserRole.CLIENT:
+            continue
+        balance = 0.0
+
+        def record(op, points, booking, moment):
+            nonlocal balance
+            balance = round(balance + points, 2)
+            ledger.append(BonusTransaction(user_id=user.id, booking_id=booking.id, operation=op,
+                                           points=round(points, 2), balance_after=balance, created_at=moment))
+
+        for moment, kind, b in sorted(timeline.get(user.id, []), key=lambda e: (e[0], e[1] != "create")):
+            if kind == "create":
+                if not b.used_bonus_points and balance >= 300 and rng.random() < 0.4:
+                    used = min(balance, round(b.total_price * 0.3, -1))
+                    ratio = (b.total_price - used) / b.total_price
+                    b.used_bonus_points = used
+                    b.total_price = round(b.total_price - used, 2)
+                    b.earned_bonus_points = round(b.earned_bonus_points * ratio, 2)
+                    repriced.append(b)
+                if b.used_bonus_points:
+                    record(Op.SPENT, -min(b.used_bonus_points, balance), b, moment)
+            elif kind == "cancel" and b.used_bonus_points:
+                record(Op.REFUNDED, b.used_bonus_points, b, moment)
+            elif kind == "check_out" and b.earned_bonus_points > 0:
+                record(Op.EARNED, b.earned_bonus_points, b, moment)
+        user_repo.update_bonus_points(user.id, balance)
+
+    with manager.connection() as conn:
+        conn.executemany(
+            "UPDATE bookings SET total_price = ?, used_bonus_points = ?, earned_bonus_points = ? WHERE id = ?;",
+            [(b.total_price, b.used_bonus_points, b.earned_bonus_points, b.id) for b in repriced],
+        )
+    LoyaltyTransactionRepository(manager).add_many(ledger)
+    return len(ledger)
 
 
 def _seed_notifications(manager, booking_repo) -> int:

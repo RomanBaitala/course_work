@@ -5,6 +5,7 @@ Re-exports enumerations and entities for clean imports across the application.
 
 from .enums import (
     Amenity,
+    BonusOperation,
     BookingStatus,
     LoyaltyTier,
     RoomStatus,
@@ -14,6 +15,7 @@ from .enums import (
 )
 from .entities import (
     AdditionalService,
+    BonusTransaction,
     Booking,
     Room,
     User,
@@ -27,8 +29,10 @@ __all__ = [
     "LoyaltyTier",
     "BookingStatus",
     "ServiceType",
+    "BonusOperation",
     "User",
     "AdditionalService",
     "Room",
     "Booking",
+    "BonusTransaction",
 ]

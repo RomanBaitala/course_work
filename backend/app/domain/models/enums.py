@@ -62,6 +62,13 @@ class BookingStatus(str, Enum):
     CANCELLED = "cancelled"      # Бронювання скасовано
 
 
+class BonusOperation(str, Enum):
+    """Тип операції з бонусним рахунком гостя (журнал loyalty_transactions)."""
+    EARNED = "earned"            # Нараховано кешбек після виселення
+    SPENT = "spent"              # Списано в оплату бронювання
+    REFUNDED = "refunded"        # Повернено після скасування бронювання
+
+
 class ServiceType(str, Enum):
     """Типи додаткових послуг готелю."""
     MEAL = "meal"                # Харчування (сніданок, вечеря, все включено)

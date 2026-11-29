@@ -23,7 +23,7 @@ from app.domain.events import (
 )
 from app.domain.factories.room_factory import RoomFactoryProvider
 from app.domain.models.entities import Booking, User
-from app.domain.models.enums import LoyaltyTier, RoomStatus, RoomType
+from app.domain.models.enums import BonusOperation, LoyaltyTier, RoomStatus, RoomType
 
 TODAY = date.today()
 
@@ -46,6 +46,15 @@ class FakeBookingRepo:
 
     def count_completed_by_guest(self, guest_id):
         return self.completed
+
+
+class MemoryLedger:
+    def __init__(self):
+        self.entries = []
+
+    def add(self, transaction):
+        self.entries.append(transaction)
+        return transaction
 
 
 class FakeRoomRepo:
@@ -149,6 +158,20 @@ class TestListeners(unittest.TestCase):
         listener = LoyaltyBonusListener(FakeUserRepo(guest), FakeBookingRepo())
         listener.update(BookingEvent(BookingEventType.CANCELLED, make_booking(guest, used=200.0)))
         self.assertEqual(guest.bonus_points, 250.0)
+
+    def test_cashback_and_refund_written_to_ledger(self):
+        guest, ledger = User(id="g1", bonus_points=100.0), MemoryLedger()
+        listener = LoyaltyBonusListener(FakeUserRepo(guest), FakeBookingRepo(), ledger=ledger)
+        listener.update(BookingEvent(BookingEventType.CHECKED_OUT, make_booking(guest, earned=60.0)))
+        listener.update(BookingEvent(BookingEventType.CANCELLED, make_booking(guest, used=40.0)))
+        self.assertEqual([(t.operation, t.points, t.balance_after) for t in ledger.entries],
+                         [(BonusOperation.EARNED, 60.0, 160.0), (BonusOperation.REFUNDED, 40.0, 200.0)])
+
+    def test_cancel_without_used_bonuses_not_logged(self):
+        guest, ledger = User(id="g1"), MemoryLedger()
+        LoyaltyBonusListener(FakeUserRepo(guest), FakeBookingRepo(), ledger=ledger).update(
+            BookingEvent(BookingEventType.CANCELLED, make_booking(guest)))
+        self.assertEqual(ledger.entries, [])
 
     def test_room_status_follows_check_in_and_out(self):
         rooms, b = FakeRoomRepo(), make_booking()

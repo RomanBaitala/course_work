@@ -14,9 +14,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.api.deps import current_user, require_admin
 from app.domain.models.entities import User
 
-from app.api.v1.schemas import LoyaltyResponse, NotificationResponse, UserResponse
+from app.api.v1.schemas import BonusTransactionResponse, LoyaltyResponse, NotificationResponse, UserResponse
 from app.domain.events.listeners import LoyaltyBonusListener
-from app.repositories import BookingRepository, NotificationRepository, UserRepository
+from app.repositories import (
+    BookingRepository, LoyaltyTransactionRepository, NotificationRepository, UserRepository,
+)
 
 router = APIRouter(prefix="/users", tags=["Users & Profiles"])
 user_repo = UserRepository()
@@ -69,6 +71,12 @@ def get_my_notifications(user: CurrentUser,
     return get_user_notifications(user.id, limit)
 
 
+@router.get("/me/bonus-history", response_model=List[BonusTransactionResponse], summary="Історія моїх бонусів")
+def get_my_bonus_history(user: CurrentUser,
+                         limit: Annotated[Optional[int], Query(ge=1, le=100, description="Скільки останніх показати")] = 20):
+    return get_user_bonus_history(user.id, limit)
+
+
 @router.get("/{user_id}", response_model=UserResponse, summary="Профіль користувача (лише адміністратор)",
             dependencies=[Depends(require_admin)])
 def get_user_by_id(user_id: str):
@@ -106,4 +114,14 @@ def get_user_notifications(user_id: str, limit: Optional[int] = None) -> List[No
         NotificationResponse(id=n.id, booking_id=n.booking_id, event_type=n.event_type, subject=n.subject,
                              message=n.message, channels=n.channels, sent_at=n.sent_at)
         for n in NotificationRepository().get_by_user(user.id, limit=limit)
+    ]
+
+
+def get_user_bonus_history(user_id: str, limit: Optional[int] = None) -> List[BonusTransactionResponse]:
+    """Журнал бонусного рахунку: нарахування кешбеку, списання в оплату, повернення після скасування."""
+    user = _get_user_or_404(user_id)
+    return [
+        BonusTransactionResponse(id=t.id, booking_id=t.booking_id, operation=t.operation.value, points=t.points,
+                                 balance_after=t.balance_after, created_at=t.created_at)
+        for t in LoyaltyTransactionRepository().get_by_user(user.id, limit=limit)
     ]

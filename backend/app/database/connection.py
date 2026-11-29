@@ -124,12 +124,27 @@ class DatabaseManager:
             FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
         );
 
+        -- Журнал бонусного рахунку: кожне нарахування, списання та повернення з залишком після операції.
+        -- Якщо бронювання видалять, запис лишається (booking_id = NULL), щоб баланс зійшовся з історією.
+        CREATE TABLE IF NOT EXISTS loyalty_transactions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            booking_id TEXT,
+            operation TEXT NOT NULL CHECK (operation IN ('earned', 'spent', 'refunded')),
+            points REAL NOT NULL,
+            balance_after REAL NOT NULL CHECK (balance_after >= 0),
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL
+        );
+
         -- Індекси для швидкого пошуку та перевірки перетину дат
         CREATE INDEX IF NOT EXISTS idx_rooms_status ON rooms(status);
         CREATE INDEX IF NOT EXISTS idx_rooms_type ON rooms(room_type);
         CREATE INDEX IF NOT EXISTS idx_bookings_dates ON bookings(room_id, check_in_date, check_out_date);
         CREATE INDEX IF NOT EXISTS idx_bookings_guest ON bookings(guest_id);
         CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, sent_at);
+        CREATE INDEX IF NOT EXISTS idx_loyalty_transactions_user ON loyalty_transactions(user_id, created_at);
         """
         with self.connection() as conn:
             conn.executescript(schema_sql)
@@ -145,7 +160,7 @@ class DatabaseManager:
     def clear_all(self) -> None:
         """Видаляє всі дані з таблиць (схема лишається). Порядок враховує зовнішні ключі."""
         with self.connection() as conn:
-            for table in ("notifications", "sessions", "booking_services", "bookings", "services", "rooms", "users"):
+            for table in ("loyalty_transactions", "notifications", "sessions", "booking_services", "bookings", "services", "rooms", "users"):
                 conn.execute(f"DELETE FROM {table};")
 
 

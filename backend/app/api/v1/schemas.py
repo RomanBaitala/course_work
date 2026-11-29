@@ -149,6 +149,15 @@ class NotificationResponse(BaseModel):
     sent_at: datetime
 
 
+class BonusTransactionResponse(BaseModel):
+    id: int
+    booking_id: Optional[str] = None
+    operation: str = Field(..., description="earned — нараховано, spent — списано, refunded — повернено")
+    points: float = Field(..., description="Зміна балансу: списання від'ємне")
+    balance_after: float
+    created_at: datetime
+
+
 class BookingResponse(BaseModel):
     id: str
     guest: UserResponse

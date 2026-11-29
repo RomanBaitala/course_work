@@ -7,6 +7,7 @@ from .event_manager import (
     BookingEventType,
 )
 from .listeners import (
+    BonusLedger,
     LoyaltyBonusListener,
     Notification,
     NotificationListener,
@@ -24,4 +25,5 @@ __all__ = [
     "RoomStatusListener",
     "Notification",
     "NotificationStore",
+    "BonusLedger",
 ]

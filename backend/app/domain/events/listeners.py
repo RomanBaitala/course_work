@@ -17,7 +17,8 @@ from app.domain.events.event_manager import (
     BookingEventListener,
     BookingEventType,
 )
-from app.domain.models.enums import LoyaltyTier, RoomStatus
+from app.domain.models.entities import BonusTransaction
+from app.domain.models.enums import BonusOperation, LoyaltyTier, RoomStatus
 
 
 @dataclass
@@ -90,11 +91,16 @@ class BookingStore(Protocol):
     def count_completed_by_guest(self, guest_id: str) -> int: ...
 
 
+class BonusLedger(Protocol):
+    def add(self, transaction: BonusTransaction) -> BonusTransaction: ...
+
+
 class LoyaltyBonusListener(BookingEventListener):
     """
     Програма лояльності:
       • при виселенні нараховує кешбек (earned_bonus_points) та підвищує рівень картки;
       • при скасуванні повертає списані бонуси.
+    Кожну зміну балансу записує в журнал ledger (якщо його передано).
     """
 
     TIER_ORDER = [LoyaltyTier.STANDARD, LoyaltyTier.SILVER, LoyaltyTier.GOLD, LoyaltyTier.PLATINUM]
@@ -102,10 +108,11 @@ class LoyaltyBonusListener(BookingEventListener):
     DEFAULT_THRESHOLDS = {"silver": 2, "gold": 5, "platinum": 10}
 
     def __init__(self, user_repo: UserStore, booking_repo: BookingStore,
-                 thresholds: Optional[Dict[str, int]] = None) -> None:
+                 thresholds: Optional[Dict[str, int]] = None, ledger: Optional[BonusLedger] = None) -> None:
         self.user_repo = user_repo
         self.booking_repo = booking_repo
         self.thresholds = thresholds or dict(self.DEFAULT_THRESHOLDS)
+        self.ledger = ledger
 
     def update(self, event: BookingEvent) -> None:
         if event.event_type == BookingEventType.CHECKED_OUT:
@@ -120,6 +127,7 @@ class LoyaltyBonusListener(BookingEventListener):
         user.add_bonus_points(event.booking.earned_bonus_points)
         user.loyalty_tier = self._calc_tier(user.loyalty_tier, user.id)
         self.user_repo.save(user)
+        self._record(event, BonusOperation.EARNED, event.booking.earned_bonus_points, user.bonus_points)
         event.booking.guest = user
 
     def _refund_used_bonuses(self, event: BookingEvent) -> None:
@@ -130,7 +138,16 @@ class LoyaltyBonusListener(BookingEventListener):
             return
         user.add_bonus_points(event.booking.used_bonus_points)
         self.user_repo.save(user)
+        self._record(event, BonusOperation.REFUNDED, event.booking.used_bonus_points, user.bonus_points)
         event.booking.guest = user
+
+    def _record(self, event: BookingEvent, operation: BonusOperation, points: float, balance: float) -> None:
+        if self.ledger is None or points <= 0:
+            return
+        self.ledger.add(BonusTransaction(
+            user_id=event.booking.guest.id, booking_id=event.booking.id, operation=operation,
+            points=round(points, 2), balance_after=balance, created_at=event.occurred_at,
+        ))
 
     def _calc_tier(self, current: LoyaltyTier, user_id: str) -> LoyaltyTier:
         """Рівень лише зростає: визначається кількістю завершених проживань."""

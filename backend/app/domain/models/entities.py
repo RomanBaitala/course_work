@@ -5,11 +5,12 @@
 
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import List, Set
+from typing import List, Optional, Set
 import uuid
 
 from .enums import (
     Amenity,
+    BonusOperation,
     BookingStatus,
     LoyaltyTier,
     RoomStatus,
@@ -146,3 +147,19 @@ class Booking:
     def nights_count(self) -> int:
         """Розраховує кількість ночей перебування."""
         return (self.check_out_date - self.check_in_date).days
+
+
+@dataclass
+class BonusTransaction:
+    """
+    Запис журналу бонусного рахунку гостя.
+    points — зі знаком: нарахування та повернення додатні, списання від'ємне;
+    balance_after — залишок після операції, тому історію можна перевірити без перерахунку.
+    """
+    user_id: str
+    operation: BonusOperation
+    points: float
+    balance_after: float
+    booking_id: Optional[str] = None
+    created_at: datetime = field(default_factory=datetime.now)
+    id: Optional[int] = None
