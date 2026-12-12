@@ -1,6 +1,6 @@
 # Діаграма класів
 
-Загальна діаграма показує доменні класи та класи патернів GoF і зв'язки між ними. Кольори патернів: Factory Method, Builder і Observer — за Додатком В методички; для Decorator, Strategy, State і Facade методичка кольорів не задає, тому вибрано власні. Доменні класи без кольору.
+Загальна діаграма показує доменні класи, класи патернів GoF, репозиторії доступу до даних і зв'язки між ними. Кольори патернів: Factory Method, Builder і Observer — за Додатком В методички; для Decorator, Strategy, State і Facade методичка кольорів не задає, тому вибрано власні. Доменні класи без кольору, репозиторії – білі з сірою рамкою.
 
 Джерело — [`classes.mmd`](classes.mmd).
 
@@ -78,6 +78,25 @@ classDiagram
   BookingService ..> PricingCalculatorContext
   BookingService ..> BookingLifecycle
   BookingService --> BookingEventManager
+  class UserRepository
+  class RoomRepository
+  class ServiceRepository
+  class BookingRepository
+  class PackageRepository
+  class LoyaltyTransactionRepository
+  class NotificationRepository
+  class BonusTransaction
+  BookingService --> UserRepository
+  BookingService --> RoomRepository
+  BookingService --> ServiceRepository
+  BookingService --> BookingRepository
+  BookingService --> PackageRepository
+  BookingService --> LoyaltyTransactionRepository : ledger
+  RoomRepository ..> RoomFactoryProvider : restores rooms
+  PackageRepository ..> StayPackage : loads
+  LoyaltyTransactionRepository ..> BonusTransaction : stores
+  LoyaltyBonusListener --> LoyaltyTransactionRepository : ledger
+  NotificationListener --> NotificationRepository
   style RoomFactory fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
   style EconomyRoomFactory fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
   style StandardRoomFactory fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
@@ -114,6 +133,13 @@ classDiagram
   style LoyaltyBonusListener fill:#c3e6c3,stroke:#2b8a3e,stroke-width:1.5px,color:#1b1b1b
   style RoomStatusListener fill:#c3e6c3,stroke:#2b8a3e,stroke-width:1.5px,color:#1b1b1b
   style BookingService fill:#e2e4e6,stroke:#495057,stroke-width:1.5px,color:#1b1b1b
+  style UserRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style RoomRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style ServiceRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style BookingRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style PackageRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style LoyaltyTransactionRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style NotificationRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
 ```
 
 ## Патерни детально
@@ -174,7 +200,7 @@ classDiagram
 
 ### Builder
 
-Файл: `backend/app/domain/builders/booking_builder.py, packages.py`. Бронювання збирається покроково з багатьох частин (гість, номер, дати, послуги, бонуси, ціна) з перевіркою на кожному кроці. Director збирає типові пакети (romantic, business, vip) за їхніми правилами.
+Файл: `backend/app/domain/builders/booking_builder.py, packages.py`. Бронювання збирається покроково з багатьох частин (гість, номер, дати, послуги, бонуси, ціна) з перевіркою на кожному кроці. Director збирає готові пакети (romantic, business, vip) за їхніми правилами; склад і умови пакетів зберігаються в БД і читаються через PackageRepository.
 
 ```mermaid
 classDiagram
@@ -200,9 +226,15 @@ classDiagram
   class StayPackage {
     +code: str
     +title: str
-    +service_types: Tuple~ServiceType~
+    +description: str
+    +service_ids: Tuple~str~
     +room_types: FrozenSet~RoomType~
     +min_nights: int
+  }
+  class PackageRepository {
+    +get_by_code(code) StayPackage
+    +get_all() List~StayPackage~
+    +save(package) StayPackage
   }
   class Booking {
     +guest: User
@@ -214,6 +246,8 @@ classDiagram
   BookingDirector --> BookingBuilder : керує
   BookingDirector ..> StayPackage : правила пакета
   BookingBuilder ..> Booking : build()
+  PackageRepository ..> StayPackage : завантажує з БД
+  style PackageRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
   style BookingBuilder fill:#ffd8a8,stroke:#d9480f,stroke-width:1.5px,color:#1b1b1b
   style BookingDirector fill:#ffd8a8,stroke:#d9480f,stroke-width:1.5px,color:#1b1b1b
   style StayPackage fill:#ffd8a8,stroke:#d9480f,stroke-width:1.5px,color:#1b1b1b
@@ -422,6 +456,8 @@ classDiagram
     +services
     +bookings
     +events: BookingEventManager
+    +ledger: LoyaltyTransactionRepository
+    +packages: PackageRepository
     +quote(...) PriceQuote
     +create_booking(...) Booking
     +change_status(id, action) Booking
@@ -448,7 +484,7 @@ classDiagram
 | Патерн | Класи | Файл | Навіщо |
 |---|---|---|---|
 | Factory Method | RoomFactory, EconomyRoomFactory, StandardRoomFactory, DeluxeRoomFactory, RoomFactoryProvider | `domain/factories/room_factory.py` | Кожна категорія номера має власні правила за замовчуванням: ціну, місткість, зручності, опис. Адмінка створює номер через фабрику, а RoomRepository відновлює з БД об'єкт потрібного класу. |
-| Builder | BookingBuilder, BookingDirector, StayPackage | `domain/builders/booking_builder.py, packages.py` | Бронювання збирається покроково з багатьох частин (гість, номер, дати, послуги, бонуси, ціна) з перевіркою на кожному кроці. Director збирає типові пакети (romantic, business, vip) за їхніми правилами. |
+| Builder | BookingBuilder, BookingDirector, StayPackage | `domain/builders/booking_builder.py, packages.py` | Бронювання збирається покроково з багатьох частин (гість, номер, дати, послуги, бонуси, ціна) з перевіркою на кожному кроці. Director збирає готові пакети (romantic, business, vip) за їхніми правилами; склад і умови пакетів зберігаються в БД і читаються через PackageRepository. |
 | Decorator | PricedItem, BaseRoomStay, ServiceDecorator, PerNightServiceDecorator, OneTimeServiceDecorator | `domain/pricing/service_decorator.py` | Кожна послуга «загортає» вартість проживання й додає свою ціну: харчування — за кожну ніч, решта — разово. Звідси ж будуються рядки чека. |
 | Strategy | PricingStrategy, Standard / LongStayDiscount / Loyalty / WeekendSurcharge, PricingCalculatorContext | `domain/pricing/pricing_strategy.py` | Тариф обирається на сервері під конкретне бронювання: доплата вихідного дня, знижка за тривале проживання або за рівнем картки. Новий тариф — новий клас без змін у сервісі. |
 | State | BookingLifecycle, BookingState, CreatedState, ConfirmedState, CheckedInState, CheckedOutState, CancelledState | `domain/booking/booking_state.py` | Що можна робити з бронюванням, залежить від його статусу. Кожен стан сам вирішує, які дії дозволені; недопустимий перехід дає помилку 409, а адмінка показує лише дозволені кнопки. |

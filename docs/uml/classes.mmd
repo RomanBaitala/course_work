@@ -59,6 +59,25 @@ classDiagram
   BookingService ..> PricingCalculatorContext
   BookingService ..> BookingLifecycle
   BookingService --> BookingEventManager
+  class UserRepository
+  class RoomRepository
+  class ServiceRepository
+  class BookingRepository
+  class PackageRepository
+  class LoyaltyTransactionRepository
+  class NotificationRepository
+  class BonusTransaction
+  BookingService --> UserRepository
+  BookingService --> RoomRepository
+  BookingService --> ServiceRepository
+  BookingService --> BookingRepository
+  BookingService --> PackageRepository
+  BookingService --> LoyaltyTransactionRepository : ledger
+  RoomRepository ..> RoomFactoryProvider : restores rooms
+  PackageRepository ..> StayPackage : loads
+  LoyaltyTransactionRepository ..> BonusTransaction : stores
+  LoyaltyBonusListener --> LoyaltyTransactionRepository : ledger
+  NotificationListener --> NotificationRepository
   style RoomFactory fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
   style EconomyRoomFactory fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
   style StandardRoomFactory fill:#e3c9a8,stroke:#7a4e24,stroke-width:1.5px,color:#1b1b1b
@@ -95,3 +114,10 @@ classDiagram
   style LoyaltyBonusListener fill:#c3e6c3,stroke:#2b8a3e,stroke-width:1.5px,color:#1b1b1b
   style RoomStatusListener fill:#c3e6c3,stroke:#2b8a3e,stroke-width:1.5px,color:#1b1b1b
   style BookingService fill:#e2e4e6,stroke:#495057,stroke-width:1.5px,color:#1b1b1b
+  style UserRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style RoomRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style ServiceRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style BookingRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style PackageRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style LoyaltyTransactionRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
+  style NotificationRepository fill:#ffffff,stroke:#868e96,stroke-width:1.5px,color:#1b1b1b
