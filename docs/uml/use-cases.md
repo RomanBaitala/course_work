@@ -1,7 +1,5 @@
 # Діаграма прецедентів (Use Case)
 
-Джерело діаграми — [`use-cases.mmd`](use-cases.mmd) (Mermaid). GitHub показує її прямо на цій сторінці.
-
 ```mermaid
 flowchart LR
   visitor((Відвідувач))
