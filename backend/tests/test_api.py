@@ -27,7 +27,9 @@ from fastapi import HTTPException
 
 from app.api.v1.admin import (
     create_room,
+    create_service,
     delete_room,
+    delete_service,
     get_all_hotel_bookings,
     get_financial_report,
     get_occupancy_report,
@@ -57,6 +59,7 @@ from app.api.v1.schemas import (
     CreateBookingRequest,
     ExtendBookingRequest,
     RoomUpsertRequest,
+    ServiceCreateRequest,
     ServiceUpdateRequest,
     UpdateBookingStatusRequest,
 )
@@ -315,6 +318,47 @@ class TestHotelAPI(unittest.TestCase):
         service = get_services()[0]
         updated = update_service(service.id, ServiceUpdateRequest(price=777.0))
         self.assertEqual(updated.price, 777.0)
+
+    def test_admin_creates_service_available_for_booking(self):
+        service = create_service(ServiceCreateRequest(
+            name="Вечеря в ресторані", service_type="meal", price=420.0, description="Тричі на тиждень"))
+        self.assertIn(service.id, {s.id for s in get_services()})
+        today = date.today()
+        quote = quote_booking(CreateBookingRequest(
+            room_id=self.room_repo.get_by_number("101").id,
+            check_in_date=today + timedelta(days=150), check_out_date=today + timedelta(days=152),
+            service_ids=[service.id],
+        ), self.ivan)
+        self.assertIn("Вечеря в ресторані", " ".join(line.title for line in quote.receipt))
+
+    def test_admin_edits_service_type_and_name(self):
+        service = create_service(ServiceCreateRequest(name="Екскурсія", service_type="excursion", price=300.0))
+        updated = update_service(service.id, ServiceUpdateRequest(name="Екскурсія Львовом", service_type="transfer"))
+        self.assertEqual((updated.name, updated.service_type), ("Екскурсія Львовом", "transfer"))
+
+    def test_unknown_service_type_rejected(self):
+        with self.assertRaises(HTTPException) as ctx:
+            create_service(ServiceCreateRequest(name="Сауна", service_type="sauna", price=500.0))
+        self.assertEqual(ctx.exception.status_code, 400)
+
+    def test_admin_deletes_unused_service(self):
+        service = create_service(ServiceCreateRequest(name="Прокат велосипеда", service_type="excursion", price=200.0))
+        delete_service(service.id)
+        self.assertNotIn(service.id, {s.id for s in get_services()})
+
+    def test_service_in_package_cannot_be_deleted(self):
+        with self.assertRaises(HTTPException) as ctx:
+            delete_service("srv-spa-01")
+        self.assertEqual(ctx.exception.status_code, 409)
+        self.assertIn("пакет", ctx.exception.detail)
+
+    def test_ordered_service_cannot_be_deleted(self):
+        with db_manager.connection() as conn:
+            conn.execute("DELETE FROM package_services WHERE service_id = 'srv-cleaning-01'")
+        with self.assertRaises(HTTPException) as ctx:
+            delete_service("srv-cleaning-01")
+        self.assertEqual(ctx.exception.status_code, 409)
+        self.assertIn("бронюваннях", ctx.exception.detail)
 
     # ---------------------------------------------------------------- пакети ---
 

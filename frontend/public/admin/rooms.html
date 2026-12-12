@@ -52,13 +52,17 @@
     </section>
 
     <section aria-labelledby="services-title">
-      <h2 class="admin-subtitle" id="services-title">Додаткові послуги</h2>
-      <p class="muted">Нова ціна одразу діє в розрахунку на сайті та в пакетах проживання.</p>
+      <div class="admin-section-head">
+        <h2 class="admin-subtitle" id="services-title">Додаткові послуги</h2>
+        <button class="btn" type="button" id="add-service">Додати послугу</button>
+      </div>
+      <p class="muted">Нова ціна одразу діє в розрахунку на сайті та в пакетах проживання; у вже зроблених бронюваннях лишається ціна на момент бронювання.</p>
       <div class="table-wrap">
         <table class="table">
           <thead>
             <tr>
               <th scope="col">Послуга</th>
+              <th scope="col">Тип</th>
               <th scope="col">Тарифікація</th>
               <th scope="col" class="num">Ціна, грн</th>
               <th scope="col"><span class="visually-hidden">Дії</span></th>
@@ -130,6 +134,45 @@
         <button class="btn btn--danger" type="button" id="delete-room" hidden>Видалити номер</button>
         <button class="btn" type="button" data-close>Скасувати</button>
         <button class="btn btn--primary" type="submit" id="save-room">Додати номер</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog--narrow" id="service-dialog" aria-labelledby="service-dialog-title">
+    <form class="booking" id="service-form" novalidate>
+      <header class="dialog__header">
+        <div>
+          <h2 class="dialog__title" id="service-dialog-title">Нова послуга</h2>
+          <p class="muted">Харчування оплачується за кожну ніч проживання, решта послуг – один раз.</p>
+        </div>
+        <button class="dialog__close" type="button" data-close aria-label="Закрити">✕</button>
+      </header>
+
+      <div class="form-grid">
+        <label class="field form-grid__wide">
+          <span>Назва</span>
+          <input name="name" required minlength="2" maxlength="150" placeholder="Напр. Вечеря в ресторані">
+        </label>
+        <label class="field">
+          <span>Тип</span>
+          <select name="service_type" id="service-type"></select>
+        </label>
+        <label class="field">
+          <span>Ціна, грн</span>
+          <input name="price" type="number" min="0" step="10" required>
+        </label>
+        <label class="field form-grid__wide">
+          <span>Опис</span>
+          <textarea name="description" rows="3" maxlength="500" placeholder="Що входить у послугу"></textarea>
+        </label>
+      </div>
+
+      <p class="form-error" id="service-form-error" hidden></p>
+
+      <div class="dialog__footer">
+        <button class="btn btn--danger" type="button" id="delete-service" hidden>Видалити послугу</button>
+        <button class="btn" type="button" data-close>Скасувати</button>
+        <button class="btn btn--primary" type="submit" id="save-service">Додати послугу</button>
       </div>
     </form>
   </dialog>

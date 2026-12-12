@@ -1,5 +1,5 @@
 /**
- * Адміністрування: номерний фонд і ціни послуг.
+ * Адміністрування: номерний фонд і додаткові послуги.
  * Новий номер створює фабрика на сервері (POST /admin/rooms): незаповнені поля
  * — ціна, місткість, опис, зручності, фото — беруться з правил категорії.
  */
@@ -15,6 +15,13 @@ const STATUS_LABELS = {
   maintenance: "На обслуговуванні",
 };
 const SERVICE_UNITS = { meal: "за ніч" };
+const SERVICE_TYPES = {
+  meal: "Харчування",
+  transfer: "Трансфер",
+  spa: "SPA",
+  cleaning: "Прибирання",
+  excursion: "Екскурсія",
+};
 
 const roomsBody = document.getElementById("rooms-body");
 const servicesBody = document.getElementById("services-body");
@@ -159,24 +166,35 @@ for (const el of dialog.querySelectorAll("[data-close]")) el.addEventListener("c
 
 // ----------------------------------------------------------------- послуги
 
+const serviceDialog = document.getElementById("service-dialog");
+const serviceForm = document.getElementById("service-form");
+const serviceError = document.getElementById("service-form-error");
+const deleteServiceButton = document.getElementById("delete-service");
+let services = [];
+let editingService = null; // послуга, що редагується; null — нова
+
+document.getElementById("service-type").innerHTML = Object.entries(SERVICE_TYPES)
+  .map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
+
 async function loadServices() {
-  let services;
   try {
     services = await api.get("/services");
   } catch (e) {
-    servicesBody.innerHTML = `<tr><td colspan="4"><p class="empty">Не вдалося завантажити послуги: ${escapeHtml(e.message)}</p></td></tr>`;
+    servicesBody.innerHTML = `<tr><td colspan="5"><p class="empty">Не вдалося завантажити послуги: ${escapeHtml(e.message)}</p></td></tr>`;
     return;
   }
   servicesBody.innerHTML = services.map((s) => `
     <tr>
       <td><span class="cell-main">${escapeHtml(s.name)}</span><span class="cell-sub">${escapeHtml(s.description || "")}</span></td>
+      <td>${SERVICE_TYPES[s.service_type] || escapeHtml(s.service_type)}</td>
       <td>${SERVICE_UNITS[s.service_type] || "разово"}</td>
       <td class="num">
         <input class="price-input" type="number" min="0" step="10" value="${s.price}"
           data-service="${escapeHtml(s.id)}" data-initial="${s.price}" aria-label="Ціна: ${escapeHtml(s.name)}">
       </td>
       <td class="actions"><div class="actions__row">
-        <button class="btn btn--small" type="button" data-save-service="${escapeHtml(s.id)}" disabled>Зберегти</button>
+        <button class="btn btn--small" type="button" data-save-service="${escapeHtml(s.id)}" disabled>Зберегти ціну</button>
+        <button class="btn btn--small" type="button" data-edit-service="${escapeHtml(s.id)}">Змінити</button>
       </div></td>
     </tr>`).join("");
 }
@@ -189,6 +207,9 @@ servicesBody.addEventListener("input", (e) => {
 });
 
 servicesBody.addEventListener("click", async (e) => {
+  const edit = e.target.closest("[data-edit-service]");
+  if (edit) return openServiceDialog(services.find((s) => s.id === edit.dataset.editService));
+
   const button = e.target.closest("[data-save-service]");
   if (!button) return;
   const input = servicesBody.querySelector(`[data-service="${button.dataset.saveService}"]`);
@@ -202,6 +223,83 @@ servicesBody.addEventListener("click", async (e) => {
     button.disabled = false;
   }
 });
+
+function openServiceDialog(service = null) {
+  editingService = service;
+  serviceForm.reset();
+  serviceError.hidden = true;
+  deleteServiceButton.hidden = !service;
+  resetDeleteServiceButton();
+  document.getElementById("service-dialog-title").textContent = service ? service.name : "Нова послуга";
+  document.getElementById("save-service").textContent = service ? "Зберегти зміни" : "Додати послугу";
+  if (service) {
+    serviceForm.elements.name.value = service.name;
+    serviceForm.elements.service_type.value = service.service_type;
+    serviceForm.elements.price.value = service.price;
+    serviceForm.elements.description.value = service.description || "";
+  }
+  serviceDialog.showModal();
+  serviceForm.elements.name.focus();
+}
+
+function showServiceError(message) {
+  serviceError.textContent = message;
+  serviceError.hidden = false;
+}
+
+serviceForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = serviceForm.elements;
+  const data = {
+    name: f.name.value.trim(),
+    service_type: f.service_type.value,
+    price: f.price.value === "" ? null : Number(f.price.value),
+    description: f.description.value.trim(),
+  };
+  if (data.name.length < 2) return showServiceError("Вкажіть назву послуги.");
+  if (data.price === null || data.price < 0) return showServiceError("Вкажіть ціну (0 або більше).");
+  const save = document.getElementById("save-service");
+  save.disabled = true;
+  try {
+    const s = editingService
+      ? await api.put(`/admin/services/${editingService.id}`, data)
+      : await api.post("/admin/services", data);
+    serviceDialog.close();
+    toast(editingService ? `Послугу «${s.name}» збережено.` : `Послугу «${s.name}» додано: ${formatMoney(s.price)}.`, "success");
+    await loadServices();
+  } catch (err) {
+    showServiceError(err.message);
+  } finally {
+    save.disabled = false;
+  }
+});
+
+function resetDeleteServiceButton() {
+  deleteServiceButton.dataset.confirm = "";
+  deleteServiceButton.textContent = "Видалити послугу";
+  deleteServiceButton.disabled = false;
+}
+
+deleteServiceButton.addEventListener("click", async () => {
+  if (deleteServiceButton.dataset.confirm !== "1") {
+    deleteServiceButton.dataset.confirm = "1";
+    deleteServiceButton.textContent = "Так, видалити";
+    return;
+  }
+  deleteServiceButton.disabled = true;
+  try {
+    await api.delete(`/admin/services/${editingService.id}`);
+    serviceDialog.close();
+    toast(`Послугу «${editingService.name}» видалено.`, "success");
+    await loadServices();
+  } catch (err) {
+    showServiceError(err.message);
+    resetDeleteServiceButton();
+  }
+});
+
+document.getElementById("add-service").addEventListener("click", () => openServiceDialog());
+for (const el of serviceDialog.querySelectorAll("[data-close]")) el.addEventListener("click", () => serviceDialog.close());
 
 adminReady.then(() => {
   loadRooms();

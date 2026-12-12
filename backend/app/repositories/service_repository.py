@@ -56,3 +56,31 @@ class ServiceRepository:
                 ),
             )
         return service
+
+    def usage(self, service_id: str) -> dict:
+        """Де використовується послуга: кількість бронювань і назви пакетів."""
+        with self.manager.connection() as conn:
+            bookings = conn.execute(
+                "SELECT COUNT(*) FROM booking_services WHERE service_id = ?", (service_id,)).fetchone()[0]
+            packages = [r[0] for r in conn.execute(
+                """
+                SELECT p.title FROM package_services ps
+                JOIN service_packages p ON p.code = ps.package_code
+                WHERE ps.service_id = ? ORDER BY p.rowid
+                """, (service_id,))]
+        return {"bookings": bookings, "packages": packages}
+
+    def delete(self, service_id: str) -> bool:
+        """
+        Видаляє послугу. Послугу, яку вже замовляли або яка входить у пакет, видалити не можна:
+        інакше зламалися б чеки старих бронювань і склад пакетів (у БД це ON DELETE RESTRICT).
+        """
+        used = self.usage(service_id)
+        if used["packages"]:
+            names = ", ".join(f"«{t}»" for t in used["packages"])
+            raise ValueError(f"Послуга входить у пакет {names}. Спершу приберіть її з пакета.")
+        if used["bookings"]:
+            raise ValueError(f"Послугу вже замовляли в бронюваннях ({used['bookings']}), тому її не можна видалити. "
+                             "Змініть назву, опис або ціну.")
+        with self.manager.connection() as conn:
+            return conn.execute("DELETE FROM services WHERE id = ?", (service_id,)).rowcount > 0

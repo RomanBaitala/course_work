@@ -88,10 +88,20 @@ class UserResponse(BaseModel):
     created_at: datetime
 
 
+class ServiceCreateRequest(BaseModel):
+    """Нова додаткова послуга. Харчування оплачується за кожну ніч, решта — разово."""
+
+    name: str = Field(..., min_length=2, max_length=150)
+    service_type: str = Field(..., description="meal | transfer | spa | cleaning | excursion")
+    price: float = Field(..., ge=0)
+    description: str = Field("", max_length=500)
+
+
 class ServiceUpdateRequest(BaseModel):
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=2, max_length=150)
+    service_type: Optional[str] = Field(None, description="meal | transfer | spa | cleaning | excursion")
     price: Optional[float] = Field(None, ge=0, description="Нова ціна послуги")
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=500)
 
 
 # --- Booking Schemas ---

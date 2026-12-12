@@ -24,12 +24,14 @@ from app.api.v1.schemas import (
     RegularClientsReportResponse,
     RoomResponse,
     RoomUpsertRequest,
+    ServiceCreateRequest,
     ServiceResponse,
     ServiceUpdateRequest,
     UpdateBookingStatusRequest,
 )
 from app.domain.factories.room_factory import RoomFactoryProvider
-from app.domain.models.enums import Amenity, BookingStatus, RoomStatus, RoomType
+from app.domain.models.entities import AdditionalService
+from app.domain.models.enums import Amenity, BookingStatus, RoomStatus, RoomType, ServiceType
 from app.repositories import BookingRepository, RoomRepository, ServiceRepository
 from app.services.booking_service import BookingError, get_booking_service
 from app.services.report_service import ReportService
@@ -177,19 +179,15 @@ def delete_room(room_id: str):
 
 # ------------------------------------------------------------- Послуги ---
 
-@router.put("/services/{service_id}", response_model=ServiceResponse, summary="Змінити послугу або її ціну")
-def update_service(service_id: str, req: ServiceUpdateRequest):
-    """Нова ціна діє для нових бронювань і розрахунків."""
-    service = service_repo.get_by_id(service_id)
-    if not service:
-        raise HTTPException(status_code=404, detail=f"Послугу з ID '{service_id}' не знайдено.")
-    if req.name is not None:
-        service.name = req.name
-    if req.price is not None:
-        service.price = req.price
-    if req.description is not None:
-        service.description = req.description
-    service_repo.save(service)
+def _service_type(value: str) -> ServiceType:
+    try:
+        return ServiceType(value)
+    except ValueError:
+        allowed = ", ".join(t.value for t in ServiceType)
+        raise HTTPException(status_code=400, detail=f"Невідомий тип послуги '{value}'. Допустимі: {allowed}.")
+
+
+def _service_to_response(service: AdditionalService) -> ServiceResponse:
     return ServiceResponse(
         id=service.id,
         name=service.name,
@@ -197,3 +195,42 @@ def update_service(service_id: str, req: ServiceUpdateRequest):
         price=service.price,
         description=service.description,
     )
+
+
+@router.post("/services", response_model=ServiceResponse, status_code=201, summary="Додати послугу")
+def create_service(req: ServiceCreateRequest):
+    """Нова послуга одразу з'являється у формі бронювання на сайті."""
+    service = AdditionalService(
+        name=req.name.strip(), service_type=_service_type(req.service_type),
+        price=req.price, description=req.description.strip(),
+    )
+    return _service_to_response(service_repo.save(service))
+
+
+@router.put("/services/{service_id}", response_model=ServiceResponse, summary="Змінити послугу або її ціну")
+def update_service(service_id: str, req: ServiceUpdateRequest):
+    """Нова ціна діє для нових бронювань і розрахунків; у старих бронюваннях лишається ціна на момент бронювання."""
+    service = service_repo.get_by_id(service_id)
+    if not service:
+        raise HTTPException(status_code=404, detail=f"Послугу з ID '{service_id}' не знайдено.")
+    if req.name is not None:
+        service.name = req.name.strip()
+    if req.service_type is not None:
+        service.service_type = _service_type(req.service_type)
+    if req.price is not None:
+        service.price = req.price
+    if req.description is not None:
+        service.description = req.description.strip()
+    return _service_to_response(service_repo.save(service))
+
+
+@router.delete("/services/{service_id}", summary="Видалити послугу")
+def delete_service(service_id: str):
+    """Видалити можна лише послугу, яку ще не замовляли і яка не входить у пакет; інакше — 409."""
+    try:
+        deleted = service_repo.delete(service_id)
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Послугу з ID '{service_id}' не знайдено.")
+    return {"message": "Послугу видалено.", "service_id": service_id}

@@ -108,6 +108,9 @@
 .cell-sub { display: block; font-size: var(--step--1); color: var(--muted); }
 
 .admin-subtitle { margin: 2rem 0 0.25rem; font: var(--step-2) / 1.2 var(--font-display); color: var(--green); }
+/* Заголовок розділу з кнопкою дії праворуч (напр. «Додати послугу») */
+.admin-section-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 2rem 0 0.25rem; }
+.admin-section-head .admin-subtitle { margin: 0; }
 
 .room-state { font-size: var(--step--1); font-weight: 600; }
 .room-state--available { color: var(--ok); }
