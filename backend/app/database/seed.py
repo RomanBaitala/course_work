@@ -305,9 +305,9 @@ def _set_demo_passwords(user_repo) -> None:
 
 # Постійні клієнти (повертаються кілька разів за пів року). Останнє число — вага вибору гостя.
 EXTRA_GUESTS = [
-    ("usr-client-03", "Андрій Мельник", "andrii.melnyk@example.ua", LoyaltyTier.SILVER, 180.0, 1.2),
+    ("usr-client-03", "Андрій Мельник", "andrii.melnyk@example.ua", LoyaltyTier.SILVER, 180.0, 0.5),
     ("usr-client-04", "Наталія Бондар", "nataliia.bondar@example.ua", LoyaltyTier.STANDARD, 60.0, 0.8),
-    ("usr-client-05", "Сергій Ткаченко", "serhii.tkachenko@example.ua", LoyaltyTier.GOLD, 520.0, 1.4),
+    ("usr-client-05", "Сергій Ткаченко", "serhii.tkachenko@example.ua", LoyaltyTier.GOLD, 520.0, 0.9),
     ("usr-client-06", "Ірина Шевчук", "iryna.shevchuk@example.ua", LoyaltyTier.STANDARD, 0.0, 0.6),
     ("usr-client-07", "Оксана Кравець", "oksana.kravets@example.ua", LoyaltyTier.STANDARD, 0.0, 0.3),
     ("usr-client-08", "Дмитро Лисенко", "dmytro.lysenko@example.ua", LoyaltyTier.STANDARD, 0.0, 0.3),
@@ -315,11 +315,17 @@ EXTRA_GUESTS = [
     ("usr-client-10", "Василь Гнатюк", "vasyl.hnatiuk@example.ua", LoyaltyTier.STANDARD, 0.0, 0.3),
 ]
 # Ваги вибору для client_1 (Іван Петренко) і client_2 (Олена Коваленко)
-BASE_GUEST_WEIGHTS = [2.2, 1.6]
+BASE_GUEST_WEIGHTS = [1.1, 0.75]
 
 # Разові гості: більшість відвідувачів готелю приїжджає один-два рази
+WEEK_AROUND_TODAY = 7  # дні до і після сьогодні, де номери завантажені майже повністю
+FREE_TONIGHT = ("102", "302")
+# Скільки минулих проживань щонайбільше в демо-гостей: Іван – Gold, за крок до Platinum,
+# Олена – Gold. Так на демо видно прогрес картки лояльності.
+STAY_CAPS = {"usr-client-01": 9, "usr-client-02": 8}
+
 ONE_TIME_GUESTS = 70
-ONE_TIME_WEIGHT = 0.35
+ONE_TIME_WEIGHT = 0.15
 _FIRST_NAMES = ["Олег", "Марія", "Тарас", "Анна", "Богдан", "Софія", "Максим", "Вікторія", "Назар", "Дарина",
                 "Остап", "Христина", "Ярослав", "Катерина", "Роман", "Ольга", "Віталій", "Леся", "Павло", "Іванна"]
 _LAST_NAMES = ["Савчук", "Кравчук", "Литвиненко", "Остапчук", "Гаврилюк", "Пономаренко", "Дячук", "Юрченко",
@@ -361,6 +367,9 @@ def _seed_history(manager, room_repo, user_repo, booking_repo, rooms, services, 
     """
     Генерує історію бронювань без перетинів дат у кожному номері: минулі проживання
     (виселено / іноді скасовано), поточні (заселено) та майбутні (створено / підтверджено).
+    Номери завантажені щільно, а тиждень до і після сьогодні – майже повністю: так на демо
+    видно поточних гостей, заїзди й виїзди сьогодні та найближчі бронювання. Далі ніж за
+    тиждень наперед бронювань менше, щоб на ці дати лишалися вільні номери.
     Генерація детермінована (random.Random(42)), але дати рахуються від сьогодні.
     Вартість рахує BookingService — так само, як для справжніх бронювань.
     """
@@ -378,6 +387,8 @@ def _seed_history(manager, room_repo, user_repo, booking_repo, rooms, services, 
     for b in reserved:
         busy.setdefault(b.room.id, []).append((b.check_in_date, b.check_out_date))
 
+    near = timedelta(days=WEEK_AROUND_TODAY)
+    stays = {}  # минулі проживання гостя (з урахуванням скасованих – із запасом)
     count = 0
     for room in rooms:
         day = today - timedelta(days=175 - rng.randint(0, 6))
@@ -386,26 +397,39 @@ def _seed_history(manager, room_repo, user_repo, booking_repo, rooms, services, 
             check_out = check_in + timedelta(days=nights)
             if check_out > today + timedelta(days=25):
                 break
-            day = check_out + timedelta(days=rng.randint(1, 6))
+            # Пауза між гостями: біля сьогодні – 0–1 день, в історії – до 3 днів
+            in_week = today - near <= check_out and check_in <= today + near
+            day = check_out + timedelta(days=rng.randint(0, 1) if in_week else rng.randint(0, 3))
+            if check_out == today:
+                day = today  # хто виїжджає сьогодні, на того місце одразу заїжджає новий гість
             if any(check_in < end and check_out > start for start, end in busy.get(room.id, [])):
                 continue
-            # Майбутніх бронювань менше, ніж минулих, — щоб на найближчі дати лишались вільні номери
-            if check_in > today and rng.random() < 0.65:
+            # Пара номерів сьогодні вільна – щоб на демо можна було забронювати й заселити гостя одразу
+            if room.room_number in FREE_TONIGHT and check_in <= today <= check_out:
+                continue
+            # Далі ніж за тиждень наперед бронювань менше — щоб на ці дати лишались вільні номери
+            if check_in > today + near and rng.random() < 0.65:
                 continue
 
             guest = rng.choices(guests, weights=weights)[0]
-            for _ in range(10):
-                if not any(check_in < end and check_out > start for start, end in guest_busy.get(guest.id, [])):
+            for _ in range(20):
+                overlaps = any(check_in < end and check_out > start for start, end in guest_busy.get(guest.id, []))
+                over_cap = check_out < today and stays.get(guest.id, 0) >= STAY_CAPS.get(guest.id, 10**6)
+                if not overlaps and not over_cap:
                     break
                 guest = rng.choices(guests, weights=weights)[0]
             guest_busy.setdefault(guest.id, []).append((check_in, check_out))
+            if check_out < today:
+                stays[guest.id] = stays.get(guest.id, 0) + 1
             chosen = [s for s in services if rng.random() < 0.3]
             quote = pricing.calculate_price(guest, room, check_in, check_out, chosen)
 
-            if check_out <= today:
+            if check_out < today:
                 status = BookingStatus.CANCELLED if rng.random() < 0.08 else BookingStatus.CHECKED_OUT
-            elif check_in <= today:
-                status = BookingStatus.CHECKED_IN
+            elif check_in < today:
+                status = BookingStatus.CHECKED_IN  # проживає; якщо виїзд сьогодні – чекає на виселення
+            elif check_in == today:
+                status = BookingStatus.CONFIRMED  # заїзд сьогодні – чекає на заселення
             else:
                 status = rng.choice([BookingStatus.CREATED, BookingStatus.CONFIRMED])
 
