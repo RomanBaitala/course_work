@@ -497,7 +497,7 @@ input, select {
   padding: 0;
   border: 0;
   overflow: hidden;
-  background: rgb(14 22 19 / 0.97);
+  background: #0e1613;
   color: #fff;
 }
 .lightbox[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
