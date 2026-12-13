@@ -158,7 +158,11 @@ def seed_database(manager: DatabaseManager = db_manager):
             1,
             "Компактний одномісний номер економ-класу з робочим куточком та Wi-Fi.",
             {Amenity.WIFI, Amenity.TV},
-            ["https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=600"],
+            [
+                "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=600",
+                "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=600",
+                "https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?w=600",
+            ],
         ),
         (
             RoomType.ECONOMY,
@@ -167,7 +171,12 @@ def seed_database(manager: DatabaseManager = db_manager):
             2,
             "Двомісний економ-номер з роздільними ліжками та смарт-телевізором.",
             {Amenity.WIFI, Amenity.TV, Amenity.WORK_DESK},
-            ["https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=600"],
+            [
+                "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=600",
+                "https://images.unsplash.com/photo-1629140727571-9b5c6f6267b4?w=600",
+                "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600",
+                "https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?w=600",
+            ],
         ),
         # Стандарт номери
         (
@@ -177,7 +186,12 @@ def seed_database(manager: DatabaseManager = db_manager):
             2,
             "Класичний двомісний номер із великим двоспальним ліжком, кондиціонером і сейфом.",
             {Amenity.WIFI, Amenity.TV, Amenity.AIR_CONDITIONING, Amenity.SAFE, Amenity.CITY_VIEW},
-            ["https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=600"],
+            [
+                "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=600",
+                "https://images.unsplash.com/photo-1540518614846-7eded433c457?w=600",
+                "https://images.unsplash.com/photo-1591088398332-8a7791972843?w=600",
+                "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=600",
+            ],
         ),
         (
             RoomType.STANDARD,
@@ -186,7 +200,12 @@ def seed_database(manager: DatabaseManager = db_manager):
             3,
             "Сімейний тримісний номер з кондиціонером, робочою зоною та видом на місто.",
             {Amenity.WIFI, Amenity.TV, Amenity.AIR_CONDITIONING, Amenity.SAFE, Amenity.WORK_DESK, Amenity.CITY_VIEW},
-            ["https://images.unsplash.com/photo-1590490360182-c33d57733427?w=600"],
+            [
+                "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=600",
+                "https://images.unsplash.com/photo-1595576508898-0ad5c879a061?w=600",
+                "https://images.unsplash.com/photo-1560185007-cde436f6a4d0?w=600",
+                "https://images.unsplash.com/photo-1620626011761-996317b8d101?w=600",
+            ],
         ),
         (
             RoomType.STANDARD,
@@ -195,7 +214,12 @@ def seed_database(manager: DatabaseManager = db_manager):
             2,
             "Затишний стандарт на другому поверсі з панорамними вікнами.",
             {Amenity.WIFI, Amenity.TV, Amenity.AIR_CONDITIONING, Amenity.SAFE, Amenity.CITY_VIEW},
-            ["https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=600"],
+            [
+                "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=600",
+                "https://images.unsplash.com/photo-1631049035182-249067d7618e?w=600",
+                "https://images.unsplash.com/photo-1615874959474-d609969a20ed?w=600",
+                "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=600",
+            ],
         ),
         # Люкс номери
         (
@@ -205,7 +229,13 @@ def seed_database(manager: DatabaseManager = db_manager):
             3,
             "Люкс-апартаменти з балконом, персональним джакузі, міні-баром та чудовим видом на гори.",
             {Amenity.WIFI, Amenity.TV, Amenity.AIR_CONDITIONING, Amenity.SAFE, Amenity.BALCONY, Amenity.MINI_BAR, Amenity.JACUZZI, Amenity.MOUNTAIN_VIEW},
-            ["https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=600"],
+            [
+                "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=600",
+                "https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=600",
+                "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?w=600",
+                "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=600",
+                "https://images.unsplash.com/photo-1507652313519-d4e9174996dd?w=600",
+            ],
         ),
         (
             RoomType.DELUXE,
@@ -214,7 +244,13 @@ def seed_database(manager: DatabaseManager = db_manager):
             4,
             "Президентський двокімнатний люкс із терасою, дизайнерським інтер'єром та гідромасажем.",
             {Amenity.WIFI, Amenity.TV, Amenity.AIR_CONDITIONING, Amenity.SAFE, Amenity.BALCONY, Amenity.MINI_BAR, Amenity.JACUZZI, Amenity.MOUNTAIN_VIEW, Amenity.WORK_DESK},
-            ["https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=600"],
+            [
+                "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=600",
+                "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=600",
+                "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=600",
+                "https://images.unsplash.com/photo-1564078516393-cf04bd966897?w=600",
+                "https://images.unsplash.com/photo-1620626011761-996317b8d101?w=600",
+            ],
         ),
     ]
 

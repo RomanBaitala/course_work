@@ -5,6 +5,7 @@
 
 import { api } from "./api.js";
 import { openBooking } from "./booking.js";
+import { galleryHtml, initGalleries } from "./gallery.js";
 import { state } from "./state.js";
 import {
   AMENITY_LABELS, ROOM_TYPE_LABELS, escapeHtml, formatDate, formatMoney, nightsBetween, plural,
@@ -66,6 +67,8 @@ export function initCatalog({ roomType = "" } = {}) {
     const bookButton = e.target.closest("[data-book]");
     if (bookButton) openBooking(shownRooms.get(bookButton.dataset.book));
   });
+
+  initGalleries(els.list);
 
   document.addEventListener("search:changed", loadRooms);
   document.addEventListener("booking:created", loadRooms);
@@ -138,13 +141,13 @@ function render(rooms) {
 }
 
 function roomCard(room, nights) {
-  const photo = room.photo_urls[0];
+  const title = `${ROOM_TYPE_LABELS[room.room_type] || room.room_type}, номер ${room.room_number}`;
   const amenities = room.amenities.map((a) => AMENITY_LABELS[a] || a).join(", ");
   return `
     <article class="room-card" data-room-id="${escapeHtml(room.id)}">
-      <div class="room-card__photo" ${photo ? `style="background-image:url('${escapeHtml(photo)}')"` : ""}></div>
+      <div class="room-card__photo">${galleryHtml(room.photo_urls, title)}</div>
       <div class="room-card__body">
-        <h3 class="room-card__title">${ROOM_TYPE_LABELS[room.room_type] || room.room_type}, номер ${escapeHtml(room.room_number)}</h3>
+        <h3 class="room-card__title">${escapeHtml(title)}</h3>
         <p class="room-card__meta">До ${room.capacity} ${plural(room.capacity, "гостя", "гостей", "гостей")}</p>
         <p class="room-card__desc">${escapeHtml(room.description)}</p>
         <p class="room-card__amenities">${escapeHtml(amenities)}</p>
